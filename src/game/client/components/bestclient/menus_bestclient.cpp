@@ -3193,7 +3193,7 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 
 	// Hook target glow: highlights the tee whose hitbox is under the crosshair.
 	{
-		const float GlowBlockHeight = 5.0f * (MarginSmall + LineSize);
+		const float GlowBlockHeight = 7.0f * (MarginSmall + LineSize);
 		CUIRect GlowBlock;
 		LeftColumn.HSplitTop(GlowBlockHeight, &GlowBlock, &LeftColumn);
 
@@ -3211,6 +3211,17 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 		TextRender()->TextColor(ColorRGBA(0.25f, 1.0f, 0.45f, 1.0f));
 		Ui()->DoLabel(&Label, BcLocalize("Подсветка для хука"), HeadlineFontSize, TEXTALIGN_ML);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
+		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
+
+		GlowBlock.HSplitTop(LineSize, &Button, &GlowBlock);
+		{
+			static CButtonContainer s_ShowOthers;
+			DoButton_CheckBoxAutoVMarginAndSet(&s_ShowOthers, BcLocalize("Показывать других игроков"), &g_Config.m_ClShowOthers, &Button, LineSize);
+		}
+		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
+
+		GlowBlock.HSplitTop(LineSize, &Button, &GlowBlock);
+		Ui()->DoScrollbarOption(&g_Config.m_ClShowOthersAlpha, &g_Config.m_ClShowOthersAlpha, &Button, BcLocalize("Прозрачность игроков"), 0, 100);
 		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
 
 		GlowBlock.HSplitTop(LineSize, &Button, &GlowBlock);
