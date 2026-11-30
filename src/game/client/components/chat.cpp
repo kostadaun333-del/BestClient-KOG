@@ -2050,6 +2050,14 @@ void CChat::SendChat(int Team, const char *pLine)
 		return;
 	if(GameClient()->m_VoiceChat.TryHandleChatCommand(pLine))
 		return;
+	// Transliterate only the outgoing network message. Local history/display stays as typed.
+	char aTransliterated[MAX_CHAT_LENGTH];
+	if(g_Config.m_BcChatTransliteration)
+	{
+		const char *pFirst = str_utf8_skip_whitespaces(pLine);
+		if(*pFirst != '/' && *pFirst != '!' && CChatQoL::TryTransliterateOutgoing(pLine, aTransliterated, sizeof(aTransliterated)))
+			pLine = aTransliterated;
+	}
 	// bestclient
 
 	m_LastChatSend = time();

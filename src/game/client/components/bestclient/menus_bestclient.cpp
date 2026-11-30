@@ -53,6 +53,7 @@ enum
 	BESTCLIENT_TAB_OTHERS,
 	BESTCLIENT_TAB_CONFIGS,
 	BESTCLIENT_TAB_INFO,
+	BESTCLIENT_TAB_CASINO,
 	NUM_BESTCLIENT_TABS,
 };
 
@@ -744,7 +745,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 	MainView.HSplitTop(BestClientUiTheme::IsNewTabOption() ? 6.0f : 8.0f, nullptr, &MainView);
 
 	auto IsTabHidden = [&](int Tab) {
-		return Tab != BESTCLIENT_TAB_INFO && IsBestClientTabFlagSet(g_Config.m_BcBestClientSettingsTabs, Tab);
+		return Tab != BESTCLIENT_TAB_INFO && Tab != BESTCLIENT_TAB_CASINO && IsBestClientTabFlagSet(g_Config.m_BcBestClientSettingsTabs, Tab);
 	};
 
 	const char *apTabNames[NUM_BESTCLIENT_TABS] = {
@@ -753,6 +754,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 		BcLocalize("Others"),
 		BcLocalize("Configs"),
 		BcLocalize("Info"),
+		BcLocalize("Casino"),
 	};
 	const int aTabOrder[NUM_BESTCLIENT_TABS] = {
 		BESTCLIENT_TAB_VISUALS,
@@ -760,6 +762,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 		BESTCLIENT_TAB_OTHERS,
 		BESTCLIENT_TAB_CONFIGS,
 		BESTCLIENT_TAB_INFO,
+		BESTCLIENT_TAB_CASINO,
 	};
 
 	CButtonContainer *apVisibleButtons[NUM_BESTCLIENT_TABS];
@@ -840,6 +843,8 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 			RenderSettingsBestClientConfigPresets(Content);
 		else if(Tab == BESTCLIENT_TAB_INFO)
 			RenderSettingsBestClientInfo(Content);
+		else if(Tab == BESTCLIENT_TAB_CASINO)
+			RenderSettingsBestClientCasino(Content);
 	};
 
 	// bestclient
@@ -1629,6 +1634,49 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 
 		Ui()->ClipDisable();
 	}
+
+	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
+
+	const float WingsColorPickerLineSize = 25.0f;
+	const float WingsBlockHeight = LineSize + MarginSmall + LineSize + MarginSmall + LineSize + MarginSmall + LineSize + MarginSmall + LineSize + MarginSmall + WingsColorPickerLineSize;
+	CUIRect WingsBlock;
+	Column.HSplitTop(WingsBlockHeight, &WingsBlock, &Column);
+	CUIRect WingsBlockBg = WingsBlock;
+	WingsBlockBg.w += BlockPadding;
+	WingsBlockBg.h += BlockPadding;
+	WingsBlockBg.x -= BlockPadding * 0.5f;
+	WingsBlockBg.y -= BlockPadding * 0.5f;
+	BestClientUiTheme::DrawUiBlock(&WingsBlockBg, IGraphics::CORNER_ALL, 10.0f);
+	BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcWings, &WingsBlockBg);
+
+	WingsBlock.HSplitTop(LineSize, &Label, &WingsBlock);
+	Ui()->DoLabel(&Label, BcLocalize("3D крылья"), HeadlineFontSize, TEXTALIGN_ML);
+	WingsBlock.HSplitTop(MarginSmall, nullptr, &WingsBlock);
+	WingsBlock.HSplitTop(LineSize, &Content, &WingsBlock);
+	DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcWings, BcLocalize("Показывать крылья"), &g_Config.m_BcWings, &WingsBlock, LineSize);
+
+	WingsBlock.HSplitTop(MarginSmall, nullptr, &WingsBlock);
+	WingsBlock.HSplitTop(LineSize, &Button, &WingsBlock);
+	CUIRect WingsPresetLabel, WingsPresetSelect;
+	Button.VSplitLeft(150.0f, &WingsPresetLabel, &WingsPresetSelect);
+	Ui()->DoLabel(&WingsPresetLabel, BcLocalize("Тип крыльев"), 14.0f, TEXTALIGN_ML);
+	static CUi::SDropDownState s_WingsPresetState;
+	static CScrollRegion s_WingsPresetScrollRegion;
+	s_WingsPresetState.m_SelectionPopupContext.m_pScrollRegion = &s_WingsPresetScrollRegion;
+	const char *apWingsPresets[6] = {
+		BcLocalize("Ангел"), BcLocalize("Демон"), BcLocalize("Фея"), BcLocalize("Дракон"), BcLocalize("Лёд"), BcLocalize("Радуга"),
+	};
+	g_Config.m_BcWingsPreset = Ui()->DoDropDown(&WingsPresetSelect, g_Config.m_BcWingsPreset, apWingsPresets, (int)std::size(apWingsPresets), s_WingsPresetState);
+
+	WingsBlock.HSplitTop(MarginSmall, nullptr, &WingsBlock);
+	WingsBlock.HSplitTop(LineSize, &Button, &WingsBlock);
+	Ui()->DoScrollbarOption(&g_Config.m_BcWingsSize, &g_Config.m_BcWingsSize, &Button, BcLocalize("Размер"), 40, 220, &CUi::ms_LinearScrollbarScale, 0u, "%");
+	WingsBlock.HSplitTop(MarginSmall, nullptr, &WingsBlock);
+	WingsBlock.HSplitTop(LineSize, &Button, &WingsBlock);
+	Ui()->DoScrollbarOption(&g_Config.m_BcWingsPower, &g_Config.m_BcWingsPower, &Button, BcLocalize("Сила маха"), 0, 100, &CUi::ms_LinearScrollbarScale, 0u, "%");
+	WingsBlock.HSplitTop(MarginSmall, nullptr, &WingsBlock);
+	static CButtonContainer s_WingsColorButton;
+	DoLine_ColorPicker(&s_WingsColorButton, WingsColorPickerLineSize, 13.0f, MarginSmall, &WingsBlock, BcLocalize("Цвет свечения"), &g_Config.m_BcWingsColor, color_cast<ColorRGBA>(ColorHSLA(DefaultConfig::BcWingsColor)), false, nullptr, false);
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 
@@ -4168,7 +4216,7 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 	Column.HSplitTop(10.0f, nullptr, &Column);
 	RightColumn.HSplitTop(10.0f, nullptr, &RightColumn);
 
-	const float ChatQoLBlockHeight = LineSize + MarginSmall + 5.0f * LineSize;
+	const float ChatQoLBlockHeight = LineSize + MarginSmall + 7.0f * LineSize;
 	CUIRect ChatQoLBlock;
 	Column.HSplitTop(ChatQoLBlockHeight, &ChatQoLBlock, &Column);
 
@@ -4201,6 +4249,22 @@ void CMenus::RenderSettingsBestClientOthers(CUIRect MainView)
 		CUIRect NotifySavesRow;
 		ChatQoLBlock.HSplitTop(LineSize, &NotifySavesRow, &ChatQoLBlock);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcNotifySavesOnMap, BcLocalize("Notify about saves on map"), &g_Config.m_BcNotifySavesOnMap, &NotifySavesRow, LineSize);
+	}
+	{
+		CUIRect TranslitRow;
+		ChatQoLBlock.HSplitTop(LineSize, &TranslitRow, &ChatQoLBlock);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcChatTransliteration, BcLocalize("Write messages in Latin"), &g_Config.m_BcChatTransliteration, &TranslitRow, LineSize);
+	}
+	{
+		CUIRect StyleLabel, StyleRow;
+		ChatQoLBlock.HSplitTop(LineSize, &StyleRow, &ChatQoLBlock);
+		StyleRow.VSplitLeft(150.0f, &StyleLabel, &StyleRow);
+		Ui()->DoLabel(&StyleLabel, BcLocalize("Translit style"), 12.0f, TEXTALIGN_ML);
+		static CUi::SDropDownState s_TranslitStyleState;
+		static CScrollRegion s_TranslitStyleScrollRegion;
+		s_TranslitStyleState.m_SelectionPopupContext.m_pScrollRegion = &s_TranslitStyleScrollRegion;
+		const char *apTranslitStyles[] = {BcLocalize("Standard"), BcLocalize("Stylized")};
+		g_Config.m_BcChatTransliterationStyle = Ui()->DoDropDown(&StyleRow, g_Config.m_BcChatTransliterationStyle, apTranslitStyles, std::size(apTranslitStyles), s_TranslitStyleState);
 	}
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
@@ -4828,6 +4892,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		BcLocalize("Others"),
 		BcLocalize("Configs"),
 		BcLocalize("Info"),
+		BcLocalize("Casino"),
 	};
 	const int aTabOrder[NUM_BESTCLIENT_TABS] = {
 		BESTCLIENT_TAB_VISUALS,
@@ -4835,6 +4900,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		BESTCLIENT_TAB_OTHERS,
 		BESTCLIENT_TAB_CONFIGS,
 		BESTCLIENT_TAB_INFO,
+		BESTCLIENT_TAB_CASINO,
 	};
 
 	CUIRect LeftSettings, RightSettings;
@@ -4845,7 +4911,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	int HideableVisibleIndex = 0;
 	for(const int Tab : aTabOrder)
 	{
-		if(Tab == BESTCLIENT_TAB_INFO)
+		if(Tab == BESTCLIENT_TAB_INFO || Tab == BESTCLIENT_TAB_CASINO)
 			continue;
 
 		++HideableTabCount;

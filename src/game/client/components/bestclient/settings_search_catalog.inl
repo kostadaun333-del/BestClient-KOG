@@ -252,6 +252,8 @@
 	{"Commands in other layout", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatAltCommandLayout, nullptr},
 	{"Reply/copy message menu", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatMessageActions, nullptr},
 	{"Notify about saves on map", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcNotifySavesOnMap, nullptr},
+	{"Write messages in Latin", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatTransliteration, nullptr},
+	{"Translit style", SETTINGS_NAV_LEAF_BC_OTHERS, "Chat QoL", &g_Config.m_BcChatTransliterationStyle, nullptr},
 
 	{"Twitch Chat", SETTINGS_NAV_LEAF_BC_OTHERS, "Others", &g_Config.m_BcTwitchChatNick, nullptr},
 
@@ -313,3 +315,9 @@
 	{"Status Bar", SETTINGS_NAV_LEAF_TC_STATUS_BAR, "TClient", &g_Config.m_TcStatusBar, nullptr},
 	{"Status bar height", SETTINGS_NAV_LEAF_TC_STATUS_BAR, "Status Bar", &g_Config.m_TcStatusBarHeight, nullptr},
 	{"Status bar alpha", SETTINGS_NAV_LEAF_TC_STATUS_BAR, "Status Bar", &g_Config.m_TcStatusBarAlpha, nullptr},
+
+	{"3D wings", SETTINGS_NAV_LEAF_BC_VISUALS, "Visuals", &g_Config.m_BcWings, nullptr},
+	{"Wings preset", SETTINGS_NAV_LEAF_BC_VISUALS, "3D wings", &g_Config.m_BcWingsPreset, &g_Config.m_BcWings},
+	{"Wings size", SETTINGS_NAV_LEAF_BC_VISUALS, "3D wings", &g_Config.m_BcWingsSize, &g_Config.m_BcWings},
+	{"Wings flap strength", SETTINGS_NAV_LEAF_BC_VISUALS, "3D wings", &g_Config.m_BcWingsPower, &g_Config.m_BcWings},
+	{"Wings glow color", SETTINGS_NAV_LEAF_BC_VISUALS, "3D wings", &g_Config.m_BcWingsColor, &g_Config.m_BcWings},

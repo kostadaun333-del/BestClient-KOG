@@ -19,6 +19,8 @@ MACRO_CONFIG_INT(BcSilentTyping, bc_silent_typing, 0, 0, 1, CFGFLAG_CLIENT | CFG
 MACRO_CONFIG_INT(BcChatAltCommandLayout, bc_chat_alt_command_layout, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Interpret slash chat commands typed in the Russian keyboard layout")
 MACRO_CONFIG_INT(BcChatMessageActions, bc_chat_message_actions, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable reply/copy message menu on chat messages")
 MACRO_CONFIG_INT(BcNotifySavesOnMap, bc_notify_saves_on_map, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Notify in chat when the current map has team saves")
+MACRO_CONFIG_INT(BcChatTransliteration, bc_chat_transliteration, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Transliterate Cyrillic in outgoing chat messages")
+MACRO_CONFIG_INT(BcChatTransliterationStyle, bc_chat_transliteration_style, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Outgoing transliteration style (0=standard, 1=stylized)")
 
 // Chat Filter
 MACRO_CONFIG_INT(BcChatOnlyTagsAndWhispers, bc_chat_only_tags_and_whispers, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show only highlighted and private chat messages")
@@ -35,6 +37,8 @@ MACRO_CONFIG_INT(BcTranslateMessageButton, bc_translate_message_button, 0, 0, 1,
 // Casino
 MACRO_CONFIG_INT(BcCasinoBalance, bc_casino_balance, 500, 0, 9999999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Casino game balance in dollars")
 MACRO_CONFIG_INT(BcCasinoLastClaim, bc_casino_last_claim, 0, 0, 2147483647, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unix timestamp of last casino free claim")
+MACRO_CONFIG_STR(BcCasinoHistory, bc_casino_history, 768, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Saved casino bet history")
+MACRO_CONFIG_INT(BcCasinoBet, bc_casino_bet, 100, 1, 9999999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Default casino bet")
 
 // Auto update
 MACRO_CONFIG_INT(BcAutoUpdate, bc_auto_update, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Automatically download updates and restart to apply them on the main menu")
@@ -636,3 +640,10 @@ MACRO_CONFIG_INT(BcHookGlowSize, bc_hook_glow_size, 55, 16, 120, CFGFLAG_CLIENT 
 // HSLA, not RGB: 0x00FF00 would be black (H=0, S=1, L=0). 0x00FF80 is pure green.
 MACRO_CONFIG_COL(BcHookGlowColor, bc_hook_glow_color, 0x00FF80U, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow color")
 MACRO_CONFIG_INT(BcHookGlowMigrated, bc_hook_glow_migrated, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "One-time hook glow config migration")
+
+// 3D wings: local tee only. Preset 0=Angel, 1=Demon, 2=Fairy, 3=Dragon, 4=Frost, 5=Rainbow
+MACRO_CONFIG_INT(BcWings, bc_wings, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Render 3D wings on your tee")
+MACRO_CONFIG_INT(BcWingsPreset, bc_wings_preset, 0, 0, 5, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wings preset (0=Angel, 1=Demon, 2=Fairy, 3=Dragon, 4=Frost, 5=Rainbow)")
+MACRO_CONFIG_INT(BcWingsSize, bc_wings_size, 100, 40, 220, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wings size in percent")
+MACRO_CONFIG_INT(BcWingsPower, bc_wings_power, 100, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wings flap strength in percent")
+MACRO_CONFIG_COL(BcWingsColor, bc_wings_color, 0x00FF80U, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Wings tint color")

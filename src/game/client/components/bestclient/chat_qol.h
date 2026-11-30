@@ -12,6 +12,7 @@ class CChatQoL
 {
 public:
 	static bool TryConvertWrongLayoutSlashCommand(const CChat &Chat, const char *pLine, char *pOut, int OutSize);
+	static bool TryTransliterateOutgoing(const char *pLine, char *pOut, int OutSize);
 	static void ApplySilentTyping(CNetObj_PlayerInput *pInputs, int Count, bool Enabled);
 
 	static void ClearSavesChatOnMapChange(CGameClient *pGameClient);

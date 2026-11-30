@@ -99,6 +99,113 @@ static int WrongLayoutToLatinCodepoint(int Codepoint)
 	}
 }
 
+// Pronunciation-style transliteration: "привет" -> "privet", not the QWERTY layout fix above.
+static const char *CyrillicToLatin(int LowerCodepoint)
+{
+	switch(LowerCodepoint)
+	{
+	case 0x0430: return "a"; // а
+	case 0x0431: return "b"; // б
+	case 0x0432: return "v"; // в
+	case 0x0433: return "g"; // г
+	case 0x0434: return "d"; // д
+	case 0x0435: return "e"; // е
+	case 0x0451: return "yo"; // ё
+	case 0x0436: return "zh"; // ж
+	case 0x0437: return "z"; // з
+	case 0x0438: return "i"; // и
+	case 0x0439: return "y"; // й
+	case 0x043a: return "k"; // к
+	case 0x043b: return "l"; // л
+	case 0x043c: return "m"; // м
+	case 0x043d: return "n"; // н
+	case 0x043e: return "o"; // о
+	case 0x043f: return "p"; // п
+	case 0x0440: return "r"; // р
+	case 0x0441: return "s"; // с
+	case 0x0442: return "t"; // т
+	case 0x0443: return "u"; // у
+	case 0x0444: return "f"; // ф
+	case 0x0445: return "h"; // х
+	case 0x0446: return "ts"; // ц
+	case 0x0447: return "ch"; // ч
+	case 0x0448: return "sh"; // ш
+	case 0x0449: return "sch"; // щ
+	case 0x044a: return ""; // ъ
+	case 0x044b: return "y"; // ы
+	case 0x044c: return ""; // ь
+	case 0x044d: return "e"; // э
+	case 0x044e: return "yu"; // ю
+	case 0x044f: return "ya"; // я
+	default: return nullptr;
+	}
+}
+
+static char StylizedLatin(char c)
+{
+	switch(c)
+	{
+	case 'a': case 'A': return '4';
+	case 'b': case 'B': return '8';
+	case 'e': case 'E': return '3';
+	case 'g': case 'G': return '9';
+	case 'i': case 'I': return '1';
+	case 'o': case 'O': return '0';
+	case 's': case 'S': return '5';
+	case 't': case 'T': return '7';
+	case 'z': case 'Z': return '2';
+	default: return c;
+	}
+}
+
+bool CChatQoL::TryTransliterateOutgoing(const char *pLine, char *pOut, int OutSize)
+{
+	if(!g_Config.m_BcChatTransliteration || !pLine || !pOut || OutSize <= 0)
+		return false;
+
+	const bool Stylized = g_Config.m_BcChatTransliterationStyle != 0;
+	int OutLen = 0;
+	bool Changed = false;
+	for(const char *pScan = pLine; *pScan;)
+	{
+		const char *pNext = pScan;
+		const int Codepoint = str_utf8_decode(&pNext);
+		if(Codepoint <= 0)
+			break;
+
+		const bool Upper = (Codepoint >= 0x0410 && Codepoint <= 0x042F) || Codepoint == 0x0401;
+		const int Lower = Codepoint == 0x0401 ? 0x0451 : (Upper ? Codepoint + 0x20 : Codepoint);
+		const char *pLatin = CyrillicToLatin(Lower);
+		if(!pLatin)
+		{
+			char aEncoded[8];
+			const int EncodedLen = str_utf8_encode(aEncoded, Codepoint);
+			if(EncodedLen <= 0 || OutLen + EncodedLen >= OutSize)
+				return false;
+			std::copy_n(aEncoded, EncodedLen, pOut + OutLen);
+			OutLen += EncodedLen;
+		}
+		else
+		{
+			for(int i = 0; pLatin[i] != '\0'; ++i)
+			{
+				char c = pLatin[i];
+				if(i == 0 && Upper && c >= 'a' && c <= 'z')
+					c = (char)(c - 0x20);
+				if(Stylized)
+					c = StylizedLatin(c);
+				if(OutLen + 1 >= OutSize)
+					return false;
+				pOut[OutLen++] = c;
+			}
+			Changed = true;
+		}
+		pScan = pNext;
+	}
+	pOut[OutLen] = '\0';
+	return Changed;
+}
+
 static bool IsLikelySlashCommandName(const char *pName)
 {
 	if(!pName || !pName[0] || !std::isalpha((unsigned char)pName[0]))

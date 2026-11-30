@@ -1021,6 +1021,7 @@ private:
 	void RenderSettingsBestClientOthers(CUIRect MainView);
 	// bestclient
 	void RenderSettingsBestClientFun(CUIRect MainView);
+	void RenderSettingsBestClientCasino(CUIRect MainView); // bestclient
 	// bestclient
 	void RenderSettingsBestClientInfo(CUIRect MainView); // bestclient
 	void RenderChangelog(CUIRect MainView); // bestclient

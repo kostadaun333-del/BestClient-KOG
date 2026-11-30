@@ -2,6 +2,7 @@
 #include <game/client/components/menus.h>
 
 #include <base/math.h>
+#include <base/str.h>
 #include <base/time.h>
 
 #include <engine/font_icons.h>
@@ -3153,6 +3154,845 @@ void CMenus::RenderSettingsBestClientFun(CUIRect MainView)
 						s_Casino.m_aSymbols[i] = rand() % 6;
 				}
 			}
+		}
+	}
+}
+
+namespace
+{
+	enum ECasinoGame
+	{
+		CASINO_ROULETTE = 0,
+		CASINO_CRASH,
+		CASINO_DICE,
+		CASINO_FLIP,
+		CASINO_HISTORY,
+		CASINO_TOP_WIN,
+		CASINO_TOP_LOSE,
+		NUM_CASINO_GAMES
+	};
+
+	struct SCasinoHistoryEntry
+	{
+		int m_Game = 0;
+		int m_Bet = 0;
+		int m_Delta = 0;
+	};
+
+	const char *CasinoGameName(int Game)
+	{
+		switch(Game)
+		{
+		case CASINO_ROULETTE: return "Рулетка";
+		case CASINO_CRASH: return "Крэш";
+		case CASINO_DICE: return "Кубик";
+		case CASINO_FLIP: return "Монетка";
+		default: return "?";
+		}
+	}
+
+	int CasinoParseInt(const char *&pCursor, char Delimiter)
+	{
+		const char *pStart = pCursor;
+		while(*pCursor != '\0' && *pCursor != Delimiter)
+			++pCursor;
+		char aBuf[32];
+		const size_t Len = std::min<size_t>((size_t)(pCursor - pStart), sizeof(aBuf) - 1);
+		std::copy_n(pStart, Len, aBuf);
+		aBuf[Len] = '\0';
+		if(*pCursor == Delimiter)
+			++pCursor;
+		return str_toint(aBuf);
+	}
+
+	std::vector<SCasinoHistoryEntry> CasinoParseHistory()
+	{
+		std::vector<SCasinoHistoryEntry> vEntries;
+		const char *pCursor = g_Config.m_BcCasinoHistory;
+		while(*pCursor != '\0')
+		{
+			SCasinoHistoryEntry Entry;
+			Entry.m_Game = CasinoParseInt(pCursor, ':');
+			Entry.m_Bet = CasinoParseInt(pCursor, ':');
+			Entry.m_Delta = CasinoParseInt(pCursor, ';');
+			if(Entry.m_Bet <= 0 || Entry.m_Game < 0 || Entry.m_Game >= CASINO_HISTORY)
+				break;
+			vEntries.push_back(Entry);
+		}
+		return vEntries;
+	}
+
+	void CasinoAddHistory(int Game, int Bet, int Delta)
+	{
+		char aEntry[64];
+		str_format(aEntry, sizeof(aEntry), "%d:%d:%d;", Game, Bet, Delta);
+		char aNew[sizeof(g_Config.m_BcCasinoHistory)];
+		str_copy(aNew, g_Config.m_BcCasinoHistory, sizeof(aNew));
+		str_append(aNew, aEntry, sizeof(aNew));
+		while(str_length(aNew) > (int)sizeof(aNew) - 80)
+		{
+			const char *pSemi = aNew;
+			while(*pSemi != '\0' && *pSemi != ';')
+				++pSemi;
+			if(*pSemi == '\0')
+				break;
+			str_copy(aNew, pSemi + 1, sizeof(aNew));
+		}
+		str_copy(g_Config.m_BcCasinoHistory, aNew, sizeof(g_Config.m_BcCasinoHistory));
+	}
+
+	int CasinoBetValue(CLineInputBuffered<16> &Input)
+	{
+		return std::clamp(str_toint(Input.GetString()), 1, 9999999);
+	}
+
+	vec2 CasinoRotate(vec2 Point, float Angle)
+	{
+		const float c = cosf(Angle);
+		const float s = sinf(Angle);
+		return vec2(Point.x * c - Point.y * s, Point.x * s + Point.y * c);
+	}
+
+	void CasinoDrawDie(IGraphics *pGraphics, float X, float Y, float Size, int Face, float Tilt)
+	{
+		if(!pGraphics)
+			return;
+		const float S = Size * 0.5f;
+		const vec2 Offset = CasinoRotate(vec2(S * 0.30f, -S * 0.20f), Tilt);
+		const vec2 TL = CasinoRotate(vec2(-S, -S), Tilt);
+		const vec2 TR = CasinoRotate(vec2(S, -S), Tilt);
+		const vec2 BR = CasinoRotate(vec2(S, S), Tilt);
+		const vec2 BL = CasinoRotate(vec2(-S, S), Tilt);
+
+		pGraphics->TextureClear();
+		pGraphics->QuadsBegin();
+		// right face
+		pGraphics->SetColor(ColorRGBA(0.62f, 0.62f, 0.70f, 1.0f));
+		IGraphics::CFreeformItem Right(vec2(X, Y) + TR, vec2(X, Y) + TR + Offset, vec2(X, Y) + BR + Offset, vec2(X, Y) + BR);
+		pGraphics->QuadsDrawFreeform(&Right, 1);
+		// top face
+		pGraphics->SetColor(ColorRGBA(0.98f, 0.98f, 1.0f, 1.0f));
+		IGraphics::CFreeformItem Top(vec2(X, Y) + TL, vec2(X, Y) + TR, vec2(X, Y) + TR + Offset, vec2(X, Y) + TL + Offset);
+		pGraphics->QuadsDrawFreeform(&Top, 1);
+		// front face
+		pGraphics->SetColor(ColorRGBA(0.90f, 0.90f, 0.95f, 1.0f));
+		IGraphics::CFreeformItem Front(vec2(X, Y) + TL, vec2(X, Y) + TR, vec2(X, Y) + BR, vec2(X, Y) + BL);
+		pGraphics->QuadsDrawFreeform(&Front, 1);
+		pGraphics->QuadsEnd();
+
+		static const float s_aPips[6][6][2] = {
+			{{0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}},
+			{{-0.5f, -0.5f}, {0.5f, 0.5f}, {0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}},
+			{{-0.5f, -0.5f}, {0.f, 0.f}, {0.5f, 0.5f}, {0.f, 0.f}, {0.f, 0.f}, {0.f, 0.f}},
+			{{-0.5f, -0.5f}, {0.5f, -0.5f}, {-0.5f, 0.5f}, {0.5f, 0.5f}, {0.f, 0.f}, {0.f, 0.f}},
+			{{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.f, 0.f}, {-0.5f, 0.5f}, {0.5f, 0.5f}, {0.f, 0.f}},
+			{{-0.5f, -0.5f}, {0.5f, -0.5f}, {-0.5f, 0.f}, {0.5f, 0.f}, {-0.5f, 0.5f}, {0.5f, 0.5f}},
+		};
+		static const int s_aPipCount[6] = {1, 2, 3, 4, 5, 6};
+		const int FaceIdx = std::clamp(Face, 1, 6) - 1;
+		pGraphics->QuadsBegin();
+		pGraphics->SetColor(ColorRGBA(0.10f, 0.10f, 0.16f, 1.0f));
+		for(int i = 0; i < s_aPipCount[FaceIdx]; ++i)
+		{
+			const vec2 P = CasinoRotate(vec2(s_aPips[FaceIdx][i][0] * S * 0.9f, s_aPips[FaceIdx][i][1] * S * 0.9f), Tilt);
+			pGraphics->DrawCircle(X + P.x, Y + P.y, std::max(2.0f, S * 0.11f), 12);
+		}
+		pGraphics->QuadsEnd();
+	}
+
+	bool CasinoIsRed(int Number)
+	{
+		static const int s_aRed[] = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36};
+		for(int Value : s_aRed)
+			if(Value == Number)
+				return true;
+		return false;
+	}
+}
+
+void CMenus::RenderSettingsBestClientCasino(CUIRect MainView)
+{
+	const float DeltaTime = Client()->RenderFrameTime();
+	const float AnimTime = time_get() / (float)time_freq();
+	char aBuf[160];
+
+	// ---- cashier ----
+	CUIRect TopBar, Cashier;
+	MainView.HSplitTop(36.0f, &TopBar, &MainView);
+	TopBar.Draw(ColorRGBA(0.04f, 0.04f, 0.06f, 0.88f), IGraphics::CORNER_ALL, 8.0f);
+	TopBar.Margin(4.0f, &Cashier);
+	CUIRect BalanceRect;
+	Cashier.VSplitLeft(170.0f, &BalanceRect, &Cashier);
+	str_format(aBuf, sizeof(aBuf), "%s: $%d", BcLocalize("Баланс"), g_Config.m_BcCasinoBalance);
+	TextRender()->TextColor(ColorRGBA(0.55f, 1.0f, 0.55f, 1.0f));
+	Ui()->DoLabel(&BalanceRect, aBuf, 15.0f, TEXTALIGN_ML);
+	TextRender()->TextColor(TextRender()->DefaultTextColor());
+
+	static const int s_aAddAmounts[6] = {100, 500, 1000, 5000, 10000, 100000};
+	static CButtonContainer s_aAddButtons[6];
+	const float AddGap = 4.0f;
+	const float AddWidth = (Cashier.w - AddGap * 5.0f) / 6.0f;
+	for(int i = 0; i < 6; ++i)
+	{
+		CUIRect Button;
+		Cashier.VSplitLeft(AddWidth, &Button, &Cashier);
+		str_format(aBuf, sizeof(aBuf), "+$%s", i == 2 ? "1.000" : (i == 3 ? "5.000" : (i == 4 ? "10.000" : (i == 5 ? "100.000" : (i == 0 ? "100" : "500")))));
+		if(DoButton_Menu(&s_aAddButtons[i], aBuf, 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.12f, 0.38f, 0.16f, 0.92f)))
+			g_Config.m_BcCasinoBalance = std::min(9999999, g_Config.m_BcCasinoBalance + s_aAddAmounts[i]);
+		if(i < 5)
+			Cashier.VSplitLeft(AddGap, nullptr, &Cashier);
+	}
+
+	// ---- mini-game selector ----
+	static int s_CasinoGame = CASINO_ROULETTE;
+	static CButtonContainer s_aCasinoNavButtons[NUM_CASINO_GAMES];
+	const char *apCasinoNames[NUM_CASINO_GAMES] = {
+		BcLocalize("Рулетка"), BcLocalize("Крэш"), BcLocalize("Кубик"), BcLocalize("Монетка"),
+		BcLocalize("История"), BcLocalize("Топ выигрышей"), BcLocalize("Топ слива"),
+	};
+	const char *apCasinoIcons[NUM_CASINO_GAMES] = {
+		FontIcon::CIRCLE, FontIcon::ARROWS_UP_DOWN, FontIcon::DICE_SIX, FontIcon::CIRCLE_CHEVRON_DOWN,
+		FontIcon::LIST_UL, FontIcon::SORT_UP, FontIcon::SORT_DOWN,
+	};
+	CUIRect NavRow;
+	MainView.HSplitTop(54.0f, &NavRow, &MainView);
+	MainView.HSplitTop(6.0f, nullptr, &MainView);
+	const float NavGap = 4.0f;
+	const float NavWidth = (NavRow.w - NavGap * (NUM_CASINO_GAMES - 1)) / (float)NUM_CASINO_GAMES;
+	float NavX = NavRow.x;
+	for(int i = 0; i < NUM_CASINO_GAMES; ++i)
+	{
+		CUIRect Button;
+		Button.x = NavX;
+		Button.y = NavRow.y;
+		Button.w = NavWidth;
+		Button.h = NavRow.h;
+		const bool Active = s_CasinoGame == i;
+		const bool Hovered = Ui()->MouseInside(&Button);
+		Button.Draw(Active ? ColorRGBA(0.24f, 0.24f, 0.29f, 0.95f) : ColorRGBA(0.08f, 0.08f, 0.11f, 0.80f), IGraphics::CORNER_ALL, 7.0f);
+		if(Hovered && !Active)
+			Button.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.06f), IGraphics::CORNER_ALL, 7.0f);
+		if(DoButton_Menu(&s_aCasinoNavButtons[i], "", 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 7.0f, 0.0f, ColorRGBA(0.0f, 0.0f, 0.0f, 0.0f)))
+			s_CasinoGame = i;
+
+		TextRender()->SetFontPreset(EFontPreset::ICON_FONT);
+		TextRender()->SetRenderFlags(ETextRenderFlags::TEXT_RENDER_FLAG_ONLY_ADVANCE_WIDTH | ETextRenderFlags::TEXT_RENDER_FLAG_NO_X_BEARING | ETextRenderFlags::TEXT_RENDER_FLAG_NO_Y_BEARING);
+		TextRender()->TextColor(Active ? ColorRGBA(1.0f, 0.9f, 0.5f, 1.0f) : ColorRGBA(0.85f, 0.85f, 0.9f, 0.8f));
+		CUIRect IconRect = Button;
+		IconRect.h *= 0.55f;
+		Ui()->DoLabel(&IconRect, apCasinoIcons[i], IconRect.h * 0.85f, TEXTALIGN_MC);
+		TextRender()->SetRenderFlags(0);
+		TextRender()->SetFontPreset(EFontPreset::DEFAULT_FONT);
+		CUIRect NameRect = Button;
+		NameRect.y += Button.h * 0.55f;
+		NameRect.h *= 0.45f;
+		Ui()->DoLabel(&NameRect, apCasinoNames[i], FONT_SIZE * 0.78f, TEXTALIGN_MC);
+		TextRender()->TextColor(TextRender()->DefaultTextColor());
+		NavX += NavWidth + NavGap;
+	}
+
+	CUIRect GameArea;
+	MainView.HSplitTop(std::max(120.0f, MainView.h), &GameArea, &MainView);
+	GameArea.Draw(ColorRGBA(0.0f, 0.0f, 0.0f, 0.26f), IGraphics::CORNER_ALL, 8.0f);
+	CUIRect Content;
+	GameArea.Margin(8.0f, &Content);
+
+	if(s_CasinoGame == CASINO_ROULETTE)
+	{
+		// American wheel, exact pocket order from the reference screenshot (index 0 = 00, index 19 = 0).
+		static const int s_aWheel[38] = {-1, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2, 0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 1, 13};
+		static const float s_Step = 2.0f * pi / 38.0f;
+
+		struct SRoulette
+		{
+			bool m_Spinning = false;
+			float m_Time = 0.0f;
+			float m_StartWheel = 0.0f;
+			float m_TargetWheel = 0.0f;
+			float m_StartBall = 0.0f;
+			int m_Winner = 0;
+			int m_BetType = 0; // 0 red, 1 black, 2 even, 3 odd, 4 number
+			int m_Number = 0;
+			bool m_HasResult = false;
+			bool m_Won = false;
+			int m_Payout = 0;
+			float m_ResultTime = 0.0f;
+		};
+		static SRoulette s_R;
+		static char s_aBetBuffer[16] = "100";
+		static CLineInputBuffered<16> s_BetInput;
+		static char s_aNumberBuffer[8] = "7";
+		static CLineInputBuffered<8> s_NumberInput;
+		static bool s_InputsInitialized = false;
+		static CButtonContainer s_aBetTypeButtons[5];
+		static CButtonContainer s_AllButton;
+		static CButtonContainer s_SpinButton;
+
+		if(!s_InputsInitialized)
+		{
+			s_BetInput.SetBuffer(s_aBetBuffer, sizeof(s_aBetBuffer));
+			s_NumberInput.SetBuffer(s_aNumberBuffer, sizeof(s_aNumberBuffer));
+			str_format(s_aBetBuffer, sizeof(s_aBetBuffer), "%d", g_Config.m_BcCasinoBet);
+			s_BetInput.Set(s_aBetBuffer);
+			s_NumberInput.Set(s_aNumberBuffer);
+			s_InputsInitialized = true;
+		}
+
+		if(s_R.m_Spinning)
+		{
+			s_R.m_Time += DeltaTime;
+			if(s_R.m_Time >= 3.2f)
+			{
+				s_R.m_Spinning = false;
+				const int Pocket = s_aWheel[s_R.m_Winner];
+				bool Won = false;
+				int Multiplier = 0;
+				if(s_R.m_BetType == 4)
+				{
+					Won = Pocket == s_R.m_Number;
+					Multiplier = 36;
+				}
+				else if(Pocket > 0)
+				{
+					if(s_R.m_BetType == 0)
+						Won = CasinoIsRed(Pocket);
+					else if(s_R.m_BetType == 1)
+						Won = !CasinoIsRed(Pocket);
+					else if(s_R.m_BetType == 2)
+						Won = (Pocket % 2) == 0;
+					else
+						Won = (Pocket % 2) != 0;
+					Multiplier = 2;
+				}
+				const int Bet = std::min(CasinoBetValue(s_BetInput), 9999999);
+				const int Delta = Won ? Bet * (Multiplier - 1) : -Bet;
+				g_Config.m_BcCasinoBalance = std::clamp(g_Config.m_BcCasinoBalance + Delta, 0, 9999999);
+				CasinoAddHistory(CASINO_ROULETTE, Bet, Delta);
+				g_Config.m_BcCasinoBet = Bet;
+				s_R.m_HasResult = true;
+				s_R.m_Won = Won;
+				s_R.m_Payout = Won ? Bet * Multiplier : 0;
+				s_R.m_ResultTime = 3.0f;
+			}
+		}
+		if(s_R.m_HasResult)
+		{
+			s_R.m_ResultTime -= DeltaTime;
+			if(s_R.m_ResultTime <= 0.0f)
+				s_R.m_HasResult = false;
+		}
+
+		CUIRect WheelArea, Panel;
+		Content.VSplitLeft(std::min(360.0f, Content.w * 0.48f), &WheelArea, &Panel);
+		Panel.VSplitLeft(10.0f, nullptr, &Panel);
+		WheelArea.Draw(ColorRGBA(0.02f, 0.02f, 0.03f, 0.72f), IGraphics::CORNER_ALL, 10.0f);
+
+		const float WheelAngle = s_R.m_Spinning
+			? s_R.m_StartWheel + (s_R.m_TargetWheel - s_R.m_StartWheel) * (1.0f - powf(1.0f - std::clamp(s_R.m_Time / 3.2f, 0.0f, 1.0f), 3.0f))
+			: s_R.m_TargetWheel;
+		const float BallAngle = s_R.m_Spinning
+			? s_R.m_StartBall + (-pi / 2.0f - s_R.m_StartBall) * (1.0f - powf(1.0f - std::clamp(s_R.m_Time / 3.2f, 0.0f, 1.0f), 2.0f))
+			: -pi / 2.0f;
+
+		const float Radius = std::min(WheelArea.w, WheelArea.h) * 0.43f;
+		const float CX = WheelArea.x + WheelArea.w * 0.5f;
+		const float CY = WheelArea.y + WheelArea.h * 0.5f;
+
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		Graphics()->SetColor(ColorRGBA(0.10f, 0.08f, 0.04f, 1.0f));
+		Graphics()->DrawCircle(CX, CY, Radius + 8.0f, 64);
+		Graphics()->SetColor(ColorRGBA(0.02f, 0.02f, 0.02f, 1.0f));
+		Graphics()->DrawCircle(CX, CY, Radius * 0.72f, 64);
+		Graphics()->QuadsEnd();
+
+		for(int i = 0; i < 38; ++i)
+		{
+			const float A0 = -pi / 2.0f + (i * s_Step) + WheelAngle;
+			const float A1 = A0 + s_Step;
+			const int Pocket = s_aWheel[i];
+			const ColorRGBA SectorColor = Pocket < 0 || Pocket == 0
+				? ColorRGBA(0.05f, 0.42f, 0.12f, 1.0f)
+				: (CasinoIsRed(Pocket) ? ColorRGBA(0.78f, 0.06f, 0.10f, 1.0f) : ColorRGBA(0.05f, 0.05f, 0.06f, 1.0f));
+			const vec2 P0 = vec2(CX + cosf(A0) * Radius, CY + sinf(A0) * Radius);
+			const vec2 P1 = vec2(CX + cosf(A1) * Radius, CY + sinf(A1) * Radius);
+			Graphics()->QuadsBegin();
+			Graphics()->SetColor(SectorColor);
+			IGraphics::CFreeformItem Sector(vec2(CX, CY), P0, P1, P1);
+			Graphics()->QuadsDrawFreeform(&Sector, 1);
+			Graphics()->QuadsEnd();
+
+			const float AN = A0 + s_Step * 0.5f;
+			CUIRect NumberRect;
+			NumberRect.x = CX + cosf(AN) * Radius * 0.84f - 12.0f;
+			NumberRect.y = CY + sinf(AN) * Radius * 0.84f - 8.0f;
+			NumberRect.w = 24.0f;
+			NumberRect.h = 16.0f;
+			if(Pocket < 0)
+				str_copy(aBuf, "00", sizeof(aBuf));
+			else if(Pocket == 0)
+				str_copy(aBuf, "0", sizeof(aBuf));
+			else
+				str_format(aBuf, sizeof(aBuf), "%d", Pocket);
+			TextRender()->TextColor(ColorRGBA(1.0f, 1.0f, 1.0f, 0.95f));
+			Ui()->DoLabel(&NumberRect, aBuf, 11.0f, TEXTALIGN_MC);
+		}
+		TextRender()->TextColor(TextRender()->DefaultTextColor());
+
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		Graphics()->SetColor(ColorRGBA(0.85f, 0.70f, 0.20f, 1.0f));
+		Graphics()->DrawCircle(CX, CY, Radius * 0.16f, 32);
+		Graphics()->BlendAdditive();
+		Graphics()->SetColor(ColorRGBA(0.9f, 0.9f, 1.0f, 0.35f));
+		Graphics()->DrawCircle(CX + cosf(BallAngle) * Radius * 0.88f, CY + sinf(BallAngle) * Radius * 0.88f, 9.0f, 20);
+		Graphics()->BlendNormal();
+		Graphics()->SetColor(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f));
+		Graphics()->DrawCircle(CX + cosf(BallAngle) * Radius * 0.88f, CY + sinf(BallAngle) * Radius * 0.88f, 5.0f, 20);
+		Graphics()->QuadsEnd();
+
+		// betting panel
+		CUIRect Row;
+		Panel.HSplitTop(24.0f, &Row, &Panel);
+		Ui()->DoLabel(&Row, BcLocalize("Ставка"), FONT_SIZE, TEXTALIGN_ML);
+		Panel.HSplitTop(4.0f, nullptr, &Panel);
+		CUIRect BetField, AllBtn;
+		Panel.HSplitTop(24.0f, &Row, &Panel);
+		Row.VSplitRight(60.0f, &BetField, &AllBtn);
+		Ui()->DoEditBox(&s_BetInput, &BetField, 13.0f);
+		if(DoButton_Menu(&s_AllButton, "ALL", 0, &AllBtn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, ColorRGBA(0.55f, 0.20f, 0.20f, 0.95f)))
+		{
+			str_format(s_aBetBuffer, sizeof(s_aBetBuffer), "%d", g_Config.m_BcCasinoBalance);
+			s_BetInput.Set(s_aBetBuffer);
+		}
+
+		const int Bet = CasinoBetValue(s_BetInput);
+		str_format(aBuf, sizeof(aBuf), "%s: $%d", BcLocalize("Сумма"), Bet);
+		Panel.HSplitTop(20.0f, &Row, &Panel);
+		Ui()->DoLabel(&Row, aBuf, FONT_SIZE * 0.85f, TEXTALIGN_ML);
+
+		Panel.HSplitTop(4.0f, nullptr, &Panel);
+		const char *apBetNames[5] = {BcLocalize("Красное"), BcLocalize("Чёрное"), BcLocalize("Чётное"), BcLocalize("Нечётное"), BcLocalize("Число")};
+		const ColorRGBA aBetColors[5] = {
+			ColorRGBA(0.65f, 0.08f, 0.10f, 0.95f), ColorRGBA(0.10f, 0.10f, 0.12f, 0.95f),
+			ColorRGBA(0.10f, 0.32f, 0.55f, 0.95f), ColorRGBA(0.32f, 0.16f, 0.48f, 0.95f),
+			ColorRGBA(0.35f, 0.35f, 0.38f, 0.95f),
+		};
+		const float BetBtnH = 26.0f;
+		for(int i = 0; i < 5; ++i)
+		{
+			CUIRect Btn;
+			Panel.HSplitTop(BetBtnH, &Btn, &Panel);
+			if(DoButton_Menu(&s_aBetTypeButtons[i], apBetNames[i], s_R.m_BetType == i ? 1 : 0, &Btn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, aBetColors[i]))
+				s_R.m_BetType = i;
+			Panel.HSplitTop(3.0f, nullptr, &Panel);
+		}
+		if(s_R.m_BetType == 4)
+		{
+			CUIRect NumField;
+			Panel.HSplitTop(24.0f, &NumField, &Panel);
+			Ui()->DoEditBox(&s_NumberInput, &NumField, 13.0f);
+		}
+
+		CUIRect SpinBtn;
+		Panel.HSplitTop(34.0f, &SpinBtn, &Panel);
+		const bool CanSpin = !s_R.m_Spinning && Bet <= g_Config.m_BcCasinoBalance && Bet > 0;
+		str_format(aBuf, sizeof(aBuf), "%s  ($%d)", BcLocalize("Крутить"), Bet);
+		if(CanSpin)
+		{
+			if(DoButton_Menu(&s_SpinButton, aBuf, 0, &SpinBtn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.62f, 0.18f, 0.18f, 0.95f)))
+			{
+				g_Config.m_BcCasinoBalance -= Bet;
+				s_R.m_Winner = rand() % 38;
+				s_R.m_Number = std::clamp(str_toint(s_NumberInput.GetString()), 0, 36);
+				s_R.m_TargetWheel = -(s_R.m_Winner + 0.5f) * s_Step;
+				s_R.m_StartWheel = s_R.m_TargetWheel - 7.0f * 2.0f * pi;
+				s_R.m_StartBall = -pi / 2.0f + 9.0f * 2.0f * pi;
+				s_R.m_Time = 0.0f;
+				s_R.m_Spinning = true;
+				s_R.m_HasResult = false;
+			}
+		}
+		else
+			DoButton_Menu(&s_SpinButton, s_R.m_Spinning ? BcLocalize("Крутится...") : BcLocalize("Недостаточно средств"), -1, &SpinBtn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.25f, 0.25f, 0.25f, 0.9f));
+
+		if(s_R.m_HasResult)
+		{
+			CUIRect ResultRect = WheelArea;
+			ResultRect.y = WheelArea.y + WheelArea.h - 34.0f;
+			ResultRect.h = 26.0f;
+			str_format(aBuf, sizeof(aBuf), "%s: %s  %s $%d", BcLocalize("Выпало"), s_aWheel[s_R.m_Winner] < 0 ? "00" : (s_aWheel[s_R.m_Winner] == 0 ? "0" : (CasinoIsRed(s_aWheel[s_R.m_Winner]) ? BcLocalize("красное") : BcLocalize("чёрное"))), s_R.m_Won ? "+" : "-", s_R.m_Payout ? s_R.m_Payout : Bet);
+			TextRender()->TextColor(s_R.m_Won ? ColorRGBA(0.4f, 1.0f, 0.4f, 1.0f) : ColorRGBA(1.0f, 0.35f, 0.35f, 1.0f));
+			Ui()->DoLabel(&ResultRect, aBuf, 14.0f, TEXTALIGN_MC);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+		}
+	}
+	else if(s_CasinoGame == CASINO_CRASH)
+	{
+		struct SCrash
+		{
+			bool m_Active = false;
+			bool m_Crashed = false;
+			bool m_HasResult = false;
+			float m_Time = 0.0f;
+			float m_CrashAt = 3.0f;
+			float m_CrashTimer = 0.0f;
+			bool m_Won = false;
+			int m_Win = 0;
+			int m_Bet = 100;
+		};
+		static SCrash s_Crash;
+		static char s_aCrashBetBuffer[16] = "100";
+		static CLineInputBuffered<16> s_CrashBetInput;
+		static bool s_CrashInit = false;
+		static CButtonContainer s_StartButton;
+		static CButtonContainer s_StopButton;
+
+		if(!s_CrashInit)
+		{
+			s_CrashBetInput.SetBuffer(s_aCrashBetBuffer, sizeof(s_aCrashBetBuffer));
+			s_CrashInit = true;
+		}
+		const int Bet = CasinoBetValue(s_CrashBetInput);
+		if(s_Crash.m_Active && !s_Crash.m_Crashed)
+		{
+			s_Crash.m_Time += DeltaTime;
+			if(s_Crash.m_Time >= s_Crash.m_CrashAt)
+			{
+				s_Crash.m_Crashed = true;
+				s_Crash.m_Won = false;
+				s_Crash.m_CrashTimer = 0.0f;
+				CasinoAddHistory(CASINO_CRASH, s_Crash.m_Bet, -s_Crash.m_Bet);
+			}
+		}
+		else if(s_Crash.m_Crashed)
+		{
+			s_Crash.m_CrashTimer += DeltaTime;
+			if(s_Crash.m_CrashTimer >= 1.5f && !s_Crash.m_HasResult)
+			{
+				s_Crash.m_Active = false;
+				s_Crash.m_Crashed = false;
+				s_Crash.m_HasResult = true;
+			}
+		}
+
+		CUIRect Sky, Controls;
+		Content.VSplitRight(190.0f, &Sky, &Controls);
+		Controls.VSplitLeft(10.0f, nullptr, &Controls);
+		Sky.Draw(ColorRGBA(0.02f, 0.03f, 0.10f, 0.94f), IGraphics::CORNER_ALL, 10.0f);
+
+		Graphics()->TextureClear();
+		Graphics()->QuadsBegin();
+		Graphics()->SetColor(ColorRGBA(0.05f, 0.10f, 0.22f, 0.9f));
+		Graphics()->DrawCircle(Sky.x + Sky.w * 0.5f, Sky.y + Sky.h * 0.5f, std::min(Sky.w, Sky.h) * 0.5f, 48);
+		Graphics()->QuadsEnd();
+		for(int i = 0; i < 28; ++i)
+		{
+			const float sx = Sky.x + ((i * 71) % 1000) / 1000.0f * Sky.w;
+			const float sy = Sky.y + ((i * 313) % 1000) / 1000.0f * Sky.h;
+			const float Twinkle = 0.35f + 0.35f * sinf(AnimTime * 2.0f + i);
+			Graphics()->QuadsBegin();
+			Graphics()->SetColor(ColorRGBA(1.0f, 1.0f, 1.0f, Twinkle));
+			Graphics()->DrawCircle(sx, sy, 1.5f, 8);
+			Graphics()->QuadsEnd();
+		}
+
+		const float Progress = s_Crash.m_Active ? std::clamp(s_Crash.m_Time / s_Crash.m_CrashAt, 0.0f, 1.0f) : 0.0f;
+		const float RocketX = Sky.x + Sky.w * 0.5f;
+		const float RocketY = Sky.y + Sky.h * (0.88f - Progress * 0.70f);
+		const float RocketSize = std::min(Sky.w, Sky.h) * 0.10f;
+
+		if(!s_Crash.m_Crashed)
+		{
+			const float Flicker = 0.7f + 0.3f * sinf(AnimTime * 30.0f);
+			Graphics()->TextureClear();
+			Graphics()->BlendAdditive();
+			Graphics()->QuadsBegin();
+			Graphics()->SetColor(ColorRGBA(1.0f, 0.55f, 0.08f, 0.55f * Flicker));
+			Graphics()->DrawCircle(RocketX, RocketY + RocketSize * 1.25f, RocketSize * 0.85f * Flicker, 20);
+			Graphics()->BlendNormal();
+			Graphics()->SetColor(ColorRGBA(1.0f, 0.85f, 0.20f, 1.0f));
+			IGraphics::CFreeformItem Flame(vec2(RocketX - RocketSize * 0.28f, RocketY + RocketSize * 0.6f), vec2(RocketX + RocketSize * 0.28f, RocketY + RocketSize * 0.6f), vec2(RocketX, RocketY + RocketSize * (1.4f + 0.3f * Flicker)), vec2(RocketX, RocketY + RocketSize * (1.4f + 0.3f * Flicker)));
+			Graphics()->QuadsDrawFreeform(&Flame, 1);
+			Graphics()->SetColor(ColorRGBA(0.92f, 0.94f, 1.0f, 1.0f));
+			IGraphics::CFreeformItem Nose(vec2(RocketX - RocketSize * 0.42f, RocketY + RocketSize * 0.35f), vec2(RocketX + RocketSize * 0.42f, RocketY + RocketSize * 0.35f), vec2(RocketX, RocketY - RocketSize), vec2(RocketX, RocketY - RocketSize));
+			Graphics()->QuadsDrawFreeform(&Nose, 1);
+			Graphics()->QuadsEnd();
+
+			CUIRect Body;
+			Body.x = RocketX - RocketSize * 0.42f;
+			Body.y = RocketY - RocketSize * 0.25f;
+			Body.w = RocketSize * 0.84f;
+			Body.h = RocketSize * 1.05f;
+			Body.Draw(ColorRGBA(0.90f, 0.92f, 0.98f, 1.0f), IGraphics::CORNER_ALL, RocketSize * 0.25f);
+			Graphics()->QuadsBegin();
+			Graphics()->SetColor(ColorRGBA(0.95f, 0.55f, 0.10f, 1.0f));
+			IGraphics::CFreeformItem FinL(vec2(RocketX - RocketSize * 0.42f, RocketY + RocketSize * 0.3f), vec2(RocketX - RocketSize * 0.42f, RocketY + RocketSize * 0.8f), vec2(RocketX - RocketSize * 0.05f, RocketY + RocketSize * 0.6f), vec2(RocketX - RocketSize * 0.05f, RocketY + RocketSize * 0.6f));
+			IGraphics::CFreeformItem FinR(vec2(RocketX + RocketSize * 0.42f, RocketY + RocketSize * 0.3f), vec2(RocketX + RocketSize * 0.42f, RocketY + RocketSize * 0.8f), vec2(RocketX + RocketSize * 0.05f, RocketY + RocketSize * 0.6f), vec2(RocketX + RocketSize * 0.05f, RocketY + RocketSize * 0.6f));
+			Graphics()->QuadsDrawFreeform(&FinL, 1);
+			Graphics()->QuadsDrawFreeform(&FinR, 1);
+			Graphics()->SetColor(ColorRGBA(0.10f, 0.35f, 0.65f, 1.0f));
+			Graphics()->DrawCircle(RocketX, RocketY, RocketSize * 0.20f, 20);
+			Graphics()->QuadsEnd();
+		}
+		else
+		{
+			Graphics()->TextureClear();
+			Graphics()->BlendAdditive();
+			Graphics()->QuadsBegin();
+			const float Blast = std::clamp(s_Crash.m_CrashTimer / 0.8f, 0.0f, 1.0f);
+			Graphics()->SetColor(ColorRGBA(1.0f, 0.35f, 0.05f, 0.75f * (1.0f - Blast)));
+			Graphics()->DrawCircle(RocketX, RocketY, RocketSize * (0.5f + Blast * 2.8f), 32);
+			Graphics()->SetColor(ColorRGBA(1.0f, 0.85f, 0.25f, 0.85f * (1.0f - Blast)));
+			Graphics()->DrawCircle(RocketX, RocketY, RocketSize * (0.3f + Blast * 1.6f), 32);
+			Graphics()->BlendNormal();
+			for(int i = 0; i < 16; ++i)
+			{
+				const float A = i * 2.0f * pi / 16.0f + (i % 3) * 0.2f;
+				const float D = Blast * RocketSize * (1.5f + (i % 4) * 0.5f);
+				Graphics()->SetColor(ColorRGBA(1.0f, 0.6f, 0.1f, 1.0f - Blast));
+				Graphics()->DrawCircle(RocketX + cosf(A) * D, RocketY + sinf(A) * D, 2.5f * (1.0f - Blast), 8);
+			}
+			Graphics()->QuadsEnd();
+		}
+
+		CUIRect MultLabel = Sky;
+		MultLabel.y += 10.0f;
+		MultLabel.h = 46.0f;
+		const float Mult = 1.0f + s_Crash.m_Time * 0.65f;
+		str_format(aBuf, sizeof(aBuf), "x%.2f", s_Crash.m_Active ? Mult : 1.0f);
+		TextRender()->TextColor(s_Crash.m_Crashed ? ColorRGBA(1.0f, 0.3f, 0.3f, 1.0f) : ColorRGBA(0.55f, 1.0f, 0.65f, 1.0f));
+		Ui()->DoLabel(&MultLabel, aBuf, 34.0f, TEXTALIGN_MC);
+		TextRender()->TextColor(TextRender()->DefaultTextColor());
+
+		CUIRect InputRow;
+		Controls.HSplitTop(24.0f, &InputRow, &Controls);
+		Ui()->DoLabel(&InputRow, BcLocalize("Ставка"), FONT_SIZE, TEXTALIGN_ML);
+		Controls.HSplitTop(4.0f, nullptr, &Controls);
+		Controls.HSplitTop(26.0f, &InputRow, &Controls);
+		Ui()->DoEditBox(&s_CrashBetInput, &InputRow, 13.0f);
+		Controls.HSplitTop(8.0f, nullptr, &Controls);
+		CUIRect Button;
+		Controls.HSplitTop(34.0f, &Button, &Controls);
+		if(!s_Crash.m_Active)
+		{
+			str_format(aBuf, sizeof(aBuf), "%s $%d", BcLocalize("Взлёт"), Bet);
+			if(DoButton_Menu(&s_StartButton, aBuf, 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.16f, 0.42f, 0.62f, 0.95f)))
+			{
+				if(Bet <= g_Config.m_BcCasinoBalance && Bet > 0)
+				{
+					g_Config.m_BcCasinoBalance -= Bet;
+					s_Crash.m_Bet = Bet;
+					s_Crash.m_Time = 0.0f;
+					s_Crash.m_Active = true;
+					s_Crash.m_Crashed = false;
+					s_Crash.m_HasResult = false;
+					s_Crash.m_CrashAt = 1.2f + powf((rand() % 1000) / 1000.0f, 1.6f) * 5.0f;
+				}
+			}
+		}
+		else
+		{
+			str_format(aBuf, sizeof(aBuf), "%s x%.2f", BcLocalize("Забрать"), Mult);
+			if(!s_Crash.m_Crashed && DoButton_Menu(&s_StopButton, aBuf, 0, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.18f, 0.55f, 0.22f, 0.95f)))
+			{
+				s_Crash.m_Won = true;
+				s_Crash.m_Win = (int)(s_Crash.m_Bet * Mult);
+				g_Config.m_BcCasinoBalance = std::clamp(g_Config.m_BcCasinoBalance + s_Crash.m_Win, 0, 9999999);
+				CasinoAddHistory(CASINO_CRASH, s_Crash.m_Bet, s_Crash.m_Win - s_Crash.m_Bet);
+				s_Crash.m_Active = false;
+				s_Crash.m_HasResult = true;
+			}
+			else if(s_Crash.m_Crashed)
+				DoButton_Menu(&s_StopButton, BcLocalize("Взрыв!"), -1, &Button, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.45f, 0.12f, 0.12f, 0.95f));
+		}
+		if(s_Crash.m_HasResult)
+		{
+			Controls.HSplitTop(8.0f, nullptr, &Controls);
+			CUIRect Res;
+			Controls.HSplitTop(22.0f, &Res, &Controls);
+			str_format(aBuf, sizeof(aBuf), "%s $%d", s_Crash.m_Won ? "+" : "-", s_Crash.m_Won ? s_Crash.m_Win - s_Crash.m_Bet : s_Crash.m_Bet);
+			TextRender()->TextColor(s_Crash.m_Won ? ColorRGBA(0.4f, 1.0f, 0.4f, 1.0f) : ColorRGBA(1.0f, 0.35f, 0.35f, 1.0f));
+			Ui()->DoLabel(&Res, aBuf, 15.0f, TEXTALIGN_ML);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+		}
+	}
+	else if(s_CasinoGame == CASINO_DICE || s_CasinoGame == CASINO_FLIP)
+	{
+		const bool IsDice = s_CasinoGame == CASINO_DICE;
+		struct SRollGame
+		{
+			bool m_Rolling = false;
+			float m_Time = 0.0f;
+			int m_Result = 1;
+			int m_Pick = 0;
+			bool m_HasResult = false;
+			bool m_Won = false;
+			int m_Win = 0;
+			int m_Bet = 0;
+		};
+		static SRollGame s_Roll;
+		static char s_aRollBetBuffer[16] = "100";
+		static CLineInputBuffered<16> s_RollBetInput;
+		static bool s_RollInit = false;
+		static CButtonContainer s_RollButton;
+		static CButtonContainer s_aPickButtons[6];
+
+		if(!s_RollInit)
+		{
+			s_RollBetInput.SetBuffer(s_aRollBetBuffer, sizeof(s_aRollBetBuffer));
+			s_RollInit = true;
+		}
+		const int Bet = CasinoBetValue(s_RollBetInput);
+		if(s_Roll.m_Rolling)
+		{
+			s_Roll.m_Time += DeltaTime;
+			if(s_Roll.m_Time >= 1.4f)
+			{
+				s_Roll.m_Rolling = false;
+				s_Roll.m_Won = IsDice ? (s_Roll.m_Result == s_Roll.m_Pick) : (s_Roll.m_Result == s_Roll.m_Pick);
+				const int Multiplier = IsDice ? 6 : 2;
+				s_Roll.m_Win = s_Roll.m_Won ? Bet * Multiplier : 0;
+				const int Delta = s_Roll.m_Won ? s_Roll.m_Win - Bet : -Bet;
+				g_Config.m_BcCasinoBalance = std::clamp(g_Config.m_BcCasinoBalance + Delta, 0, 9999999);
+				CasinoAddHistory(IsDice ? CASINO_DICE : CASINO_FLIP, Bet, Delta);
+				s_Roll.m_HasResult = true;
+			}
+		}
+
+		CUIRect Stage, Controls;
+		Content.VSplitRight(210.0f, &Stage, &Controls);
+		Controls.VSplitLeft(10.0f, nullptr, &Controls);
+		Stage.Draw(ColorRGBA(0.03f, 0.04f, 0.07f, 0.92f), IGraphics::CORNER_ALL, 10.0f);
+		const float CenterX = Stage.x + Stage.w * 0.5f;
+		const float CenterY = Stage.y + Stage.h * 0.48f;
+		const float Size = std::min(Stage.w, Stage.h) * 0.42f;
+
+		if(s_Roll.m_Rolling)
+		{
+			if(IsDice)
+				CasinoDrawDie(Graphics(), CenterX, CenterY + sinf(AnimTime * 16.0f) * Size * 0.10f, Size, 1 + (int)(AnimTime * 13.0f) % 6, sinf(AnimTime * 9.0f) * 0.25f);
+			else
+			{
+				const float Spin = AnimTime * 14.0f;
+				const float W = std::max(Size * 0.14f, fabsf(cosf(Spin)) * Size);
+				Graphics()->TextureClear();
+				Graphics()->QuadsBegin();
+				Graphics()->SetColor(ColorRGBA(0.95f, 0.78f, 0.18f, 1.0f));
+				Graphics()->DrawCircle(CenterX, CenterY, W, 32);
+				Graphics()->SetColor(ColorRGBA(0.70f, 0.52f, 0.10f, 1.0f));
+				Graphics()->DrawCircle(CenterX, CenterY, W * 0.75f, 32);
+				Graphics()->QuadsEnd();
+			}
+		}
+		else if(IsDice)
+			CasinoDrawDie(Graphics(), CenterX, CenterY, Size, std::clamp(s_Roll.m_Result, 1, 6), 0.0f);
+		else
+		{
+			Graphics()->TextureClear();
+			Graphics()->QuadsBegin();
+			Graphics()->SetColor(ColorRGBA(0.95f, 0.78f, 0.18f, 1.0f));
+			Graphics()->DrawCircle(CenterX, CenterY, Size, 32);
+			Graphics()->SetColor(ColorRGBA(0.70f, 0.52f, 0.10f, 1.0f));
+			Graphics()->DrawCircle(CenterX, CenterY, Size * 0.75f, 32);
+			Graphics()->QuadsEnd();
+			CUIRect Res = Stage;
+			Res.y = CenterY - 16.0f;
+			Res.h = 32.0f;
+			Ui()->DoLabel(&Res, s_Roll.m_Result == 0 ? "Орёл" : "Решка", 20.0f, TEXTALIGN_MC);
+		}
+
+		if(s_Roll.m_HasResult)
+		{
+			CUIRect Res = Stage;
+			Res.y = Stage.y + Stage.h - 30.0f;
+			Res.h = 24.0f;
+			str_format(aBuf, sizeof(aBuf), "%s: %d   %s $%d", IsDice ? "Выпало" : "Выпало", s_Roll.m_Result + 1, s_Roll.m_Won ? "+" : "-", s_Roll.m_Won ? s_Roll.m_Win - Bet : Bet);
+			TextRender()->TextColor(s_Roll.m_Won ? ColorRGBA(0.4f, 1.0f, 0.4f, 1.0f) : ColorRGBA(1.0f, 0.35f, 0.35f, 1.0f));
+			Ui()->DoLabel(&Res, aBuf, 14.0f, TEXTALIGN_MC);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+		}
+
+		CUIRect Row;
+		Controls.HSplitTop(24.0f, &Row, &Controls);
+		Ui()->DoLabel(&Row, BcLocalize("Ставка"), FONT_SIZE, TEXTALIGN_ML);
+		Controls.HSplitTop(4.0f, nullptr, &Controls);
+		Controls.HSplitTop(24.0f, &Row, &Controls);
+		Ui()->DoEditBox(&s_RollBetInput, &Row, 13.0f);
+		Controls.HSplitTop(8.0f, nullptr, &Controls);
+		Controls.HSplitTop(20.0f, &Row, &Controls);
+		Ui()->DoLabel(&Row, IsDice ? BcLocalize("Выбери число 1-6") : BcLocalize("Орёл / Решка"), FONT_SIZE * 0.85f, TEXTALIGN_ML);
+		const int NumChoices = IsDice ? 6 : 2;
+		for(int i = 0; i < NumChoices; ++i)
+		{
+			CUIRect Btn;
+			Controls.HSplitTop(24.0f, &Btn, &Controls);
+			if(IsDice)
+				str_format(aBuf, sizeof(aBuf), "%d", i + 1);
+			else
+				str_copy(aBuf, i == 0 ? "Орёл" : "Решка", sizeof(aBuf));
+			if(DoButton_Menu(&s_aPickButtons[i], aBuf, s_Roll.m_Pick == i ? 1 : 0, &Btn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 5.0f, 0.0f, s_Roll.m_Pick == i ? ColorRGBA(0.22f, 0.48f, 0.75f, 0.95f) : ColorRGBA(0.12f, 0.12f, 0.15f, 0.9f)))
+				s_Roll.m_Pick = i;
+			Controls.HSplitTop(3.0f, nullptr, &Controls);
+		}
+		Controls.HSplitTop(4.0f, nullptr, &Controls);
+		CUIRect RollBtn;
+		Controls.HSplitTop(32.0f, &RollBtn, &Controls);
+		str_format(aBuf, sizeof(aBuf), "%s $%d", IsDice ? BcLocalize("Бросить") : BcLocalize("Подбросить"), Bet);
+		if(!s_Roll.m_Rolling && Bet <= g_Config.m_BcCasinoBalance && Bet > 0)
+		{
+			if(DoButton_Menu(&s_RollButton, aBuf, 0, &RollBtn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.45f, 0.20f, 0.55f, 0.95f)))
+			{
+				g_Config.m_BcCasinoBalance -= Bet;
+				s_Roll.m_Bet = Bet;
+				s_Roll.m_Result = IsDice ? (rand() % 6) : (rand() % 2);
+				s_Roll.m_Time = 0.0f;
+				s_Roll.m_Rolling = true;
+				s_Roll.m_HasResult = false;
+			}
+		}
+		else
+			DoButton_Menu(&s_RollButton, s_Roll.m_Rolling ? BcLocalize("Идёт...") : BcLocalize("Недостаточно средств"), -1, &RollBtn, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 6.0f, 0.0f, ColorRGBA(0.25f, 0.25f, 0.25f, 0.9f));
+	}
+	else
+	{
+		// history and leaderboards
+		std::vector<SCasinoHistoryEntry> vEntries = CasinoParseHistory();
+		if(s_CasinoGame == CASINO_HISTORY)
+			std::reverse(vEntries.begin(), vEntries.end());
+		else if(s_CasinoGame == CASINO_TOP_WIN)
+			std::sort(vEntries.begin(), vEntries.end(), [](const SCasinoHistoryEntry &A, const SCasinoHistoryEntry &B) { return A.m_Delta > B.m_Delta; });
+		else
+			std::sort(vEntries.begin(), vEntries.end(), [](const SCasinoHistoryEntry &A, const SCasinoHistoryEntry &B) { return A.m_Delta < B.m_Delta; });
+		if(vEntries.size() > 14)
+			vEntries.resize(14);
+
+		CUIRect Head;
+		Content.HSplitTop(22.0f, &Head, &Content);
+		str_format(aBuf, sizeof(aBuf), "%-14s %12s %12s", BcLocalize("Игра"), BcLocalize("Ставка"), BcLocalize("Результат"));
+		Ui()->DoLabel(&Head, aBuf, FONT_SIZE, TEXTALIGN_ML);
+		Content.HSplitTop(4.0f, nullptr, &Content);
+		if(vEntries.empty())
+		{
+			Ui()->DoLabel(&Content, BcLocalize("Ставок пока нет"), FONT_SIZE, TEXTALIGN_MC);
+		}
+		for(size_t i = 0; i < vEntries.size(); ++i)
+		{
+			CUIRect Row;
+			Content.HSplitTop(20.0f, &Row, &Content);
+			if(i % 2 == 0)
+				Row.Draw(ColorRGBA(1.0f, 1.0f, 1.0f, 0.04f), IGraphics::CORNER_ALL, 3.0f);
+			str_format(aBuf, sizeof(aBuf), "%d. %-10s $%d", (int)i + 1, CasinoGameName(vEntries[i].m_Game), vEntries[i].m_Bet);
+			TextRender()->TextColor(ColorRGBA(0.9f, 0.9f, 0.9f, 0.95f));
+			Ui()->DoLabel(&Row, aBuf, FONT_SIZE, TEXTALIGN_ML);
+			CUIRect DeltaRect = Row;
+			DeltaRect.x += Row.w - 120.0f;
+			DeltaRect.w = 120.0f;
+			str_format(aBuf, sizeof(aBuf), "%s $%d", vEntries[i].m_Delta >= 0 ? "+" : "-", abs(vEntries[i].m_Delta));
+			TextRender()->TextColor(vEntries[i].m_Delta >= 0 ? ColorRGBA(0.4f, 1.0f, 0.4f, 1.0f) : ColorRGBA(1.0f, 0.35f, 0.35f, 1.0f));
+			Ui()->DoLabel(&DeltaRect, aBuf, FONT_SIZE, TEXTALIGN_MR);
+			TextRender()->TextColor(TextRender()->DefaultTextColor());
+			Content.HSplitTop(2.0f, nullptr, &Content);
 		}
 	}
 }
