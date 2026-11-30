@@ -46,17 +46,6 @@
 #include <vector>
 
 // bestclient
-enum
-{
-	BESTCLIENT_TAB_VISUALS = 0,
-	BESTCLIENT_TAB_GAMEPLAY,
-	BESTCLIENT_TAB_OTHERS,
-	BESTCLIENT_TAB_CONFIGS,
-	BESTCLIENT_TAB_INFO,
-	BESTCLIENT_TAB_CASINO,
-	NUM_BESTCLIENT_TABS,
-};
-
 static int s_CurBestClientTab = BESTCLIENT_TAB_VISUALS;
 static bool s_ShowBestClientFun = false;
 

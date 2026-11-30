@@ -612,7 +612,11 @@ void CMenus::RenderSettingsContentNewStyle(CUIRect MainView)
 	const SSettingsLeafTarget From = LeafTarget(Anim.m_FromIndex);
 	const SSettingsLeafTarget To = LeafTarget(Anim.m_ToIndex);
 	const bool InvolvesAssets = From.m_SettingsPage == SETTINGS_ASSETS || To.m_SettingsPage == SETTINGS_ASSETS;
-	if(Anim.m_Progress >= 1.0f || Anim.m_FromIndex == Anim.m_ToIndex || InvolvesAssets)
+	// The casino renders as a full-screen page, so skip the clipped leaf slide for it.
+	const bool InvolvesCasino =
+		(From.m_SettingsPage == SETTINGS_BESTCLIENT && From.m_BestClientTab == BC_TAB_CASINO) ||
+		(To.m_SettingsPage == SETTINGS_BESTCLIENT && To.m_BestClientTab == BC_TAB_CASINO);
+	if(Anim.m_Progress >= 1.0f || Anim.m_FromIndex == Anim.m_ToIndex || InvolvesAssets || InvolvesCasino)
 	{
 		RenderSettingsPage(MainView);
 		return;

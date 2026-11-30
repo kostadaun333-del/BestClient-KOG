@@ -35,10 +35,10 @@ MACRO_CONFIG_INT(BcTranslateShiftClickTarget, bc_translate_shift_click_target, 2
 MACRO_CONFIG_INT(BcTranslateMessageButton, bc_translate_message_button, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show a translate button to the right of other players' chat messages")
 
 // Casino
-MACRO_CONFIG_INT(BcCasinoBalance, bc_casino_balance, 500, 0, 9999999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Casino game balance in dollars")
+MACRO_CONFIG_INT(BcCasinoBalance, bc_casino_balance, 500, 0, 1000000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Casino game balance in dollars")
 MACRO_CONFIG_INT(BcCasinoLastClaim, bc_casino_last_claim, 0, 0, 2147483647, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Unix timestamp of last casino free claim")
 MACRO_CONFIG_STR(BcCasinoHistory, bc_casino_history, 768, "", CFGFLAG_CLIENT | CFGFLAG_SAVE, "Saved casino bet history")
-MACRO_CONFIG_INT(BcCasinoBet, bc_casino_bet, 100, 1, 9999999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Default casino bet")
+MACRO_CONFIG_INT(BcCasinoBet, bc_casino_bet, 100, 1, 100000000, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Default casino bet")
 
 // Auto update
 MACRO_CONFIG_INT(BcAutoUpdate, bc_auto_update, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Automatically download updates and restart to apply them on the main menu")

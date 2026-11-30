@@ -623,20 +623,31 @@ void BestClientRenderWings(IGraphics *pGraphics, CGameClient *pGameClient, int C
 	{
 		float m_Time = 0.0f;
 		float m_Flap = 0.0f;
-		float m_Velocity = 0.0f;
+		float m_FlapVel = 0.0f;
+		float m_Open = 1.0f;
+		float m_OpenVel = 0.0f;
 	};
 	static SWingState s_aWings[MAX_CLIENTS];
 	SWingState &State = s_aWings[ClientId];
 
 	const float DeltaTime = std::clamp(pGameClient->Client()->RenderFrameTime(), 0.0f, 0.05f);
 	State.m_Time += DeltaTime;
-	const float Speed = std::clamp(length(Velocity) / 22.0f, 0.0f, 2.0f);
-	const float Frequency = 3.2f + Speed * 1.8f + g_Config.m_BcWingsPower / 100.0f * 1.4f;
-	const float Target = sinf(State.m_Time * Frequency) * (0.35f + g_Config.m_BcWingsPower / 100.0f * 0.40f + Speed * 0.12f);
-	// spring + damping so the wing keeps moving after direction changes
-	State.m_Velocity += (Target - State.m_Flap) * 34.0f * DeltaTime;
-	State.m_Velocity *= 1.0f / (1.0f + 5.5f * DeltaTime);
-	State.m_Flap += State.m_Velocity * DeltaTime;
+
+	const float Speed = std::clamp(length(Velocity) / 26.0f, 0.0f, 2.2f);
+	const float Power = std::clamp(g_Config.m_BcWingsPower / 100.0f, 0.0f, 1.0f);
+	const float Frequency = 2.4f + Speed * 1.5f + Power * 1.7f;
+
+	// Flap is a spring: the wing keeps swinging after direction changes.
+	const float TargetFlap = sinf(State.m_Time * Frequency) * (0.28f + Power * 0.42f + Speed * 0.14f) + std::clamp(Velocity.y / 110.0f, -0.35f, 0.35f);
+	State.m_FlapVel += (TargetFlap - State.m_Flap) * 44.0f * DeltaTime;
+	State.m_FlapVel *= 1.0f / (1.0f + 6.5f * DeltaTime);
+	State.m_Flap += State.m_FlapVel * DeltaTime;
+
+	// Spread spring: wings open wider while falling, fold while rising.
+	const float TargetOpen = std::clamp(1.02f - Velocity.y / 150.0f, 0.80f, 1.22f);
+	State.m_OpenVel += (TargetOpen - State.m_Open) * 34.0f * DeltaTime;
+	State.m_OpenVel *= 1.0f / (1.0f + 7.0f * DeltaTime);
+	State.m_Open += State.m_OpenVel * DeltaTime;
 
 	const int Preset = std::clamp(g_Config.m_BcWingsPreset, 0, 5);
 	const float Scale = std::clamp(g_Config.m_BcWingsSize / 100.0f, 0.4f, 2.2f);
@@ -647,105 +658,196 @@ void BestClientRenderWings(IGraphics *pGraphics, CGameClient *pGameClient, int C
 
 	struct SWingPalette
 	{
-		ColorRGBA m_Base;
+		ColorRGBA m_Root;
+		ColorRGBA m_Mid;
 		ColorRGBA m_Tip;
+		ColorRGBA m_Shadow;
 		ColorRGBA m_Glow;
 	};
 	SWingPalette Palette;
 	switch(Preset)
 	{
 	case 1: // Demon
-		Palette = {ColorRGBA(0.42f, 0.03f, 0.06f, 1.0f), ColorRGBA(0.95f, 0.16f, 0.10f, 1.0f), ColorRGBA(1.0f, 0.20f, 0.05f, 0.9f)};
+		Palette = {ColorRGBA(0.20f, 0.02f, 0.04f, 1.0f), ColorRGBA(0.66f, 0.07f, 0.08f, 1.0f), ColorRGBA(1.00f, 0.44f, 0.12f, 1.0f), ColorRGBA(0.05f, 0.00f, 0.00f, 1.0f), ColorRGBA(1.00f, 0.24f, 0.05f, 0.9f)};
 		break;
 	case 2: // Fairy
-		Palette = {ColorRGBA(0.25f, 0.95f, 0.72f, 1.0f), ColorRGBA(1.0f, 0.55f, 0.92f, 1.0f), ColorRGBA(0.60f, 1.0f, 0.90f, 0.9f)};
+		Palette = {ColorRGBA(0.10f, 0.46f, 0.38f, 1.0f), ColorRGBA(0.46f, 0.98f, 0.80f, 1.0f), ColorRGBA(1.00f, 0.74f, 0.96f, 1.0f), ColorRGBA(0.05f, 0.16f, 0.14f, 1.0f), ColorRGBA(0.55f, 1.00f, 0.86f, 0.9f)};
 		break;
 	case 3: // Dragon
-		Palette = {ColorRGBA(0.05f, 0.42f, 0.18f, 1.0f), ColorRGBA(0.85f, 0.58f, 0.16f, 1.0f), ColorRGBA(0.35f, 1.0f, 0.35f, 0.85f)};
+		Palette = {ColorRGBA(0.03f, 0.15f, 0.07f, 1.0f), ColorRGBA(0.16f, 0.48f, 0.18f, 1.0f), ColorRGBA(0.96f, 0.74f, 0.22f, 1.0f), ColorRGBA(0.01f, 0.04f, 0.02f, 1.0f), ColorRGBA(0.42f, 1.00f, 0.36f, 0.85f)};
 		break;
 	case 4: // Frost
-		Palette = {ColorRGBA(0.35f, 0.72f, 1.0f, 1.0f), ColorRGBA(0.90f, 0.98f, 1.0f, 1.0f), ColorRGBA(0.55f, 0.85f, 1.0f, 0.9f)};
+		Palette = {ColorRGBA(0.12f, 0.30f, 0.55f, 1.0f), ColorRGBA(0.46f, 0.78f, 1.00f, 1.0f), ColorRGBA(0.95f, 1.00f, 1.00f, 1.0f), ColorRGBA(0.04f, 0.10f, 0.20f, 1.0f), ColorRGBA(0.56f, 0.86f, 1.00f, 0.9f)};
 		break;
 	case 5: // Rainbow
 	{
-		const float Hue = fmodf(State.m_Time * 0.18f, 1.0f);
-		Palette = {color_cast<ColorRGBA>(ColorHSLA(Hue, 1.0f, 0.45f)), color_cast<ColorRGBA>(ColorHSLA(fmodf(Hue + 0.35f, 1.0f), 1.0f, 0.65f)), color_cast<ColorRGBA>(ColorHSLA(fmodf(Hue + 0.12f, 1.0f), 1.0f, 0.60f))};
+		const float Hue = fmodf(State.m_Time * 0.15f, 1.0f);
+		Palette.m_Root = color_cast<ColorRGBA>(ColorHSLA(Hue, 0.85f, 0.35f));
+		Palette.m_Mid = color_cast<ColorRGBA>(ColorHSLA(fmodf(Hue + 0.18f, 1.0f), 1.0f, 0.58f));
+		Palette.m_Tip = color_cast<ColorRGBA>(ColorHSLA(fmodf(Hue + 0.38f, 1.0f), 1.0f, 0.78f));
+		Palette.m_Shadow = ColorRGBA(0.05f, 0.03f, 0.09f, 1.0f);
+		Palette.m_Glow = color_cast<ColorRGBA>(ColorHSLA(fmodf(Hue + 0.10f, 1.0f), 1.0f, 0.62f));
 		break;
 	}
 	default: // Angel
-		Palette = {ColorRGBA(0.92f, 0.92f, 0.98f, 1.0f), ColorRGBA(1.0f, 0.88f, 0.55f, 1.0f), ColorRGBA(1.0f, 0.95f, 0.75f, 0.85f)};
+		Palette = {ColorRGBA(0.86f, 0.82f, 0.78f, 1.0f), ColorRGBA(1.00f, 0.97f, 0.92f, 1.0f), ColorRGBA(1.00f, 1.00f, 1.00f, 1.0f), ColorRGBA(0.30f, 0.27f, 0.34f, 1.0f), ColorRGBA(1.00f, 0.88f, 0.55f, 0.9f)};
 		break;
 	}
-	// user tint mixed into the preset, never fully overriding its shape colors
-	Palette.m_Glow.r = Palette.m_Glow.r * 0.65f + Tint.r * 0.35f;
-	Palette.m_Glow.g = Palette.m_Glow.g * 0.65f + Tint.g * 0.35f;
-	Palette.m_Glow.b = Palette.m_Glow.b * 0.65f + Tint.b * 0.35f;
+	// user tint is mixed into the glow only, so preset shapes keep their identity
+	Palette.m_Glow.r = Palette.m_Glow.r * 0.62f + Tint.r * 0.38f;
+	Palette.m_Glow.g = Palette.m_Glow.g * 0.62f + Tint.g * 0.38f;
+	Palette.m_Glow.b = Palette.m_Glow.b * 0.62f + Tint.b * 0.38f;
 
-	// wings follow the tee slightly, and lean when the player moves sideways
-	const float Lean = std::clamp(Velocity.x / 40.0f, -0.35f, 0.35f) + Direction.x * 0.06f;
+	const auto MixColor = [](const ColorRGBA &A, const ColorRGBA &B, float T) {
+		return ColorRGBA(A.r + (B.r - A.r) * T, A.g + (B.g - A.g) * T, A.b + (B.b - A.b) * T, A.a + (B.a - A.a) * T);
+	};
+
 	const float Flap = State.m_Flap;
-	const float RootX = Position.x - Direction.x * 6.0f * Scale;
-	const float RootY = Position.y - Direction.y * 6.0f * Scale - 8.0f * Scale;
-	const float Span = 58.0f * Scale * (0.86f + Flap * 0.30f);
-	const float Lift = (16.0f + Flap * 22.0f) * Scale;
+
+	struct SWingGeom
+	{
+		vec2 m_P[4];
+		float m_Span;
+		float m_Depth;
+		float m_Alpha;
+	};
+
+	// Cubic bezier wing arm: shoulder -> elbow -> wrist -> tip.
+	const auto ComputeWing = [&](int Side, bool Far) {
+		SWingGeom G;
+		const float Depth = Far ? 0.84f : 1.0f;
+		G.m_Depth = Depth;
+		G.m_Alpha = Alpha * (Far ? 0.74f : 1.0f);
+		const float FlapSide = Flap * (Far ? 0.72f : 1.0f) + (Far ? 0.06f : 0.0f);
+		const float Open = State.m_Open * Depth;
+		const vec2 Shoulder = vec2(Position.x - Direction.x * 5.0f * Scale, Position.y - Direction.y * 5.0f * Scale - 7.0f * Scale + (Far ? -6.0f : 2.0f) * Scale);
+		G.m_Span = 84.0f * Scale * Open;
+		G.m_P[0] = Shoulder;
+		G.m_P[1] = Shoulder + vec2(Side * G.m_Span * 0.30f, (-24.0f - FlapSide * 18.0f) * Scale * Depth);
+		G.m_P[2] = Shoulder + vec2(Side * G.m_Span * 0.70f, (-42.0f - FlapSide * 8.0f) * Scale * Depth);
+		G.m_P[3] = Shoulder + vec2(Side * G.m_Span * 1.00f, (-30.0f + FlapSide * 14.0f) * Scale * Depth);
+		return G;
+	};
+
+	const auto ArmPoint = [](const SWingGeom &G, float U) {
+		const float V = 1.0f - U;
+		return G.m_P[0] * (V * V * V) + G.m_P[1] * (3.0f * V * V * U) + G.m_P[2] * (3.0f * V * U * U) + G.m_P[3] * (U * U * U);
+	};
+
+	struct SWingRow
+	{
+		int m_Count;
+		float m_U0;
+		float m_U1;
+		float m_Len0;
+		float m_Len1;
+		float m_Width;
+		float m_Bright;
+	};
+	static const SWingRow s_aRows[3] = {
+		{14, 0.30f, 1.00f, 34.0f, 62.0f, 4.2f, 1.00f}, // primaries
+		{11, 0.05f, 0.80f, 24.0f, 38.0f, 3.6f, 0.92f}, // secondaries
+		{9, 0.02f, 0.62f, 14.0f, 23.0f, 3.0f, 0.85f},  // coverts
+	};
+
+	const auto DrawWing = [&](const SWingGeom &G, int Side, bool Far, bool ShadowPass) {
+		const float A = G.m_Alpha;
+		for(int Row = 0; Row < 3; ++Row)
+		{
+			const SWingRow &R = s_aRows[Row];
+			for(int i = 0; i < R.m_Count; ++i)
+			{
+				const float T = R.m_Count > 1 ? (float)i / (float)(R.m_Count - 1) : 0.0f;
+				const float U = mix(R.m_U0, R.m_U1, T);
+				const float Rnd = sinf(i * 12.9898f + Row * 37.719f + U * 78.233f) * 0.5f + 0.5f;
+				const float Len = mix(R.m_Len0, R.m_Len1, U) * Scale * (0.90f + Rnd * 0.20f) * G.m_Depth;
+				const vec2 Root = ArmPoint(G, U) + vec2(Side * 1.5f * Scale, (3.0f + Row * 1.5f) * Scale * G.m_Depth);
+				const vec2 RawDir = normalize(vec2(Side * (0.28f + 0.95f * U), 0.95f - 0.60f * U));
+				const float Rot = -Side * Flap * (0.26f + 0.12f * U);
+				const float RotC = cosf(Rot);
+				const float RotS = sinf(Rot);
+				const vec2 Dir(RawDir.x * RotC - RawDir.y * RotS, RawDir.x * RotS + RawDir.y * RotC);
+				const vec2 Perp(-Dir.y, Dir.x);
+				const float Curl = -Side * Len * (0.06f + 0.10f * U) * (0.6f + 0.4f * Rnd);
+				const vec2 Mid = Root + Dir * (Len * 0.55f) + Perp * (Curl * 0.35f);
+				const vec2 Tip = Root + Dir * Len + Perp * Curl;
+				const float W0 = R.m_Width * Scale * (0.85f + Rnd * 0.30f) * G.m_Depth;
+				const float W1 = W0 * 0.72f;
+				const float W2 = W0 * 0.18f;
+
+				if(ShadowPass)
+				{
+					const vec2 Off(2.0f * Side * Scale, 3.0f * Scale);
+					const ColorRGBA Sh(Palette.m_Shadow.r, Palette.m_Shadow.g, Palette.m_Shadow.b, A * 0.30f);
+					pGraphics->SetColor4(Sh, Sh, Sh, Sh);
+					IGraphics::CFreeformItem Q0(Root + Off + Perp * W0, Root + Off - Perp * W0, Mid + Off - Perp * W1, Mid + Off + Perp * W1);
+					pGraphics->QuadsDrawFreeform(&Q0, 1);
+					IGraphics::CFreeformItem Q1(Mid + Off + Perp * W1, Mid + Off - Perp * W1, Tip + Off - Perp * W2, Tip + Off + Perp * W2);
+					pGraphics->QuadsDrawFreeform(&Q1, 1);
+					continue;
+				}
+
+				ColorRGBA C0 = MixColor(Palette.m_Root, Palette.m_Mid, 0.25f + 0.35f * R.m_Bright);
+				ColorRGBA C1 = MixColor(Palette.m_Mid, Palette.m_Tip, 0.20f + 0.45f * (1.0f - U) * R.m_Bright);
+				ColorRGBA C2 = Palette.m_Tip;
+				const float Dim = Far ? 0.84f : 1.0f;
+				C0 = ColorRGBA(C0.r * Dim, C0.g * Dim, C0.b * Dim, A * 0.94f);
+				C1 = ColorRGBA(C1.r * Dim, C1.g * Dim, C1.b * Dim, A * 0.98f);
+				C2 = ColorRGBA(C2.r * Dim, C2.g * Dim, C2.b * Dim, A);
+
+				pGraphics->SetColor4(C0, C0, C1, C1);
+				IGraphics::CFreeformItem Q0(Root + Perp * W0, Root - Perp * W0, Mid - Perp * W1, Mid + Perp * W1);
+				pGraphics->QuadsDrawFreeform(&Q0, 1);
+				pGraphics->SetColor4(C1, C1, C2, C2);
+				IGraphics::CFreeformItem Q1(Mid + Perp * W1, Mid - Perp * W1, Tip - Perp * W2, Tip + Perp * W2);
+				pGraphics->QuadsDrawFreeform(&Q1, 1);
+			}
+		}
+	};
+
+	const SWingGeom FarWing = ComputeWing(-1, true);
+	const SWingGeom NearWing = ComputeWing(1, false);
 
 	pGraphics->TextureClear();
 	pGraphics->BlendNormal();
 	pGraphics->QuadsBegin();
-	for(int Side = -1; Side <= 1; Side += 2)
-	{
-		for(int Layer = 0; Layer < 3; ++Layer)
-		{
-			const float LayerOffset = (Layer - 1) * 3.0f * Scale;
-			const float LayerScale = 1.0f - Layer * 0.12f;
-			for(int Feather = 0; Feather < 7; ++Feather)
-			{
-				const float t = Feather / 6.0f;
-				const vec2 Root = vec2(
-					RootX + Side * (5.0f + Layer * 2.0f) * Scale,
-					RootY + LayerOffset + t * 5.0f * Scale);
-				const vec2 Tip = vec2(
-					RootX + Side * Span * (0.45f + t * 0.82f) * LayerScale,
-					RootY + LayerOffset - Lift * (0.30f + t * 1.05f) + Lean * t * 16.0f * Scale);
-				const vec2 Axis = normalize(Tip - Root);
-				const vec2 Perp = vec2(-Axis.y, Axis.x);
-				const float Width = (5.5f + (1.0f - t) * 4.5f) * Scale * LayerScale;
-				const vec2 R0 = Root + Perp * Width * 0.5f;
-				const vec2 R1 = Root - Perp * Width * 0.5f;
-				const vec2 T0 = Tip + Perp * Width * 0.18f;
-				const vec2 T1 = Tip - Perp * Width * 0.18f;
-				const float Fade = Alpha * (0.55f + 0.15f * Layer) * (1.0f - t * 0.22f);
-				const ColorRGBA Base(Palette.m_Base.r, Palette.m_Base.g, Palette.m_Base.b, Fade);
-				const ColorRGBA TipColor(Palette.m_Tip.r, Palette.m_Tip.g, Palette.m_Tip.b, Fade * 0.88f);
-				pGraphics->SetColor4(TipColor, TipColor, Base, Base);
-				IGraphics::CFreeformItem FeatherQuad(R0, R1, T1, T0);
-				pGraphics->QuadsDrawFreeform(&FeatherQuad, 1);
-			}
-		}
-	}
+	// far wing first, near wing on top: gives the pair real depth
+	DrawWing(FarWing, -1, true, true);
+	DrawWing(FarWing, -1, true, false);
+	DrawWing(NearWing, 1, false, true);
+	DrawWing(NearWing, 1, false, false);
 	pGraphics->QuadsEnd();
 
-	// second glow pass on top, additive, gives the layered wings real depth
+	// additive rim light + magic sparkles
 	pGraphics->BlendAdditive();
 	pGraphics->QuadsBegin();
 	for(int Side = -1; Side <= 1; Side += 2)
 	{
-		const vec2 Root = vec2(RootX + Side * 7.0f * Scale, RootY);
-		const vec2 Tip = vec2(RootX + Side * Span * 1.05f, RootY - Lift * 1.25f + Lean * 12.0f * Scale);
-		const vec2 Axis = normalize(Tip - Root);
-		const vec2 Perp = vec2(-Axis.y, Axis.x);
-		const float Width = 6.0f * Scale;
-		const ColorRGBA Glow(Palette.m_Glow.r, Palette.m_Glow.g, Palette.m_Glow.b, 0.16f * Alpha * (0.6f + Flap * 0.5f));
-		pGraphics->SetColor(Glow);
-		IGraphics::CFreeformItem GlowQuad(Root + Perp * Width, Root - Perp * Width, Tip - Perp * Width * 0.3f, Tip + Perp * Width * 0.3f);
-		pGraphics->QuadsDrawFreeform(&GlowQuad, 1);
-		if(Preset == 2 || Preset == 5 || Preset == 4)
+		const SWingGeom &G = Side < 0 ? FarWing : NearWing;
+		const float WingAlpha = G.m_Alpha;
+		const ColorRGBA Aura(Palette.m_Glow.r, Palette.m_Glow.g, Palette.m_Glow.b, 0.10f * WingAlpha * (0.7f + 0.3f * sinf(State.m_Time * 2.0f)));
+		pGraphics->SetColor(Aura);
+		pGraphics->DrawCircle(G.m_P[0].x + Side * G.m_Span * 0.34f, G.m_P[0].y - 18.0f * Scale, G.m_Span * 0.55f, 32);
+
+		const vec2 RimRoot = ArmPoint(G, 0.12f);
+		const vec2 RimTip = ArmPoint(G, 1.0f);
+		const vec2 RimAxis = normalize(RimTip - RimRoot);
+		const vec2 RimPerp(-RimAxis.y, RimAxis.x);
+		const ColorRGBA Rim(Palette.m_Glow.r, Palette.m_Glow.g, Palette.m_Glow.b, 0.22f * WingAlpha);
+		const ColorRGBA RimFade(Palette.m_Glow.r, Palette.m_Glow.g, Palette.m_Glow.b, 0.0f);
+		pGraphics->SetColor4(RimFade, RimFade, Rim, Rim);
+		IGraphics::CFreeformItem RimQuad(RimRoot + RimPerp * 2.6f * Scale, RimRoot - RimPerp * 2.6f * Scale, RimTip - RimPerp * 0.6f * Scale, RimTip + RimPerp * 0.6f * Scale);
+		pGraphics->QuadsDrawFreeform(&RimQuad, 1);
+
+		if(Preset == 2 || Preset == 4 || Preset == 5)
 		{
-			for(int i = 0; i < 6; ++i)
+			for(int i = 0; i < 8; ++i)
 			{
-				const float t = (i + 1) / 7.0f;
-				const vec2 Spark = mix(Root, Tip, t) + Perp * sinf(State.m_Time * 3.0f + i * 1.7f) * 8.0f * Scale;
-				pGraphics->DrawCircle(Spark.x, Spark.y, 1.6f * Scale, 8);
+				const float U = (i + 1) / 9.0f;
+				const vec2 P = ArmPoint(G, U) + vec2(Side * 6.0f * Scale, (10.0f + 16.0f * U) * Scale);
+				const float Tw = 0.5f + 0.5f * sinf(State.m_Time * 3.2f + i * 1.7f + Side);
+				pGraphics->SetColor(ColorRGBA(Palette.m_Glow.r, Palette.m_Glow.g, Palette.m_Glow.b, 0.35f * Tw * WingAlpha));
+				pGraphics->DrawCircle(P.x, P.y, (1.2f + 1.4f * Tw) * Scale, 8);
 			}
 		}
 	}
