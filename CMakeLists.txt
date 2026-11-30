@@ -1348,6 +1348,17 @@ endif()
 
 set(EXPECTED_DATA
   # tidy-alphabetical-start
+  BestClient/ActayWide-Bold.otf
+  BestClient/bc_dev_icon.png
+  BestClient/bc_fake_icon.png
+  BestClient/bc_icon.png
+  BestClient/bc_light_icon.png
+  BestClient/gui_logo.png
+  BestClient/keystrokes/mouse.png
+  BestClient/keystrokes/wasd.png
+  BestClient/languages/russian.txt
+  BestClient/languages/simplified_chinese.txt
+  BestClient/trollface.png
   announcement.txt
   arrow.png
   assets/entities/comfort/ddnet.png
@@ -1486,17 +1497,6 @@ set(EXPECTED_DATA
   audio/wp_switch-03.wv
   autoexec_server.cfg
   background_noise.png
-  BestClient/ActayWide-Bold.otf
-  BestClient/bc_dev_icon.png
-  BestClient/bc_fake_icon.png
-  BestClient/bc_icon.png
-  BestClient/bc_light_icon.png
-  BestClient/gui_logo.png
-  BestClient/keystrokes/mouse.png
-  BestClient/keystrokes/wasd.png
-  BestClient/languages/russian.txt
-  BestClient/languages/simplified_chinese.txt
-  BestClient/trollface.png
   blob.png
   censorlist.txt
   communityicons/none.png
@@ -2902,12 +2902,14 @@ if(CLIENT)
     animstate.cpp
     animstate.h
     assets.cpp
+    bc_menu_badges.h
     component.cpp
     component.h
     components/background.cpp
     components/background.h
     components/bestclient/bestclient.cpp
     components/bestclient/bestclient.h
+    components/bestclient/clientindicator/version_label.h
     components/bestclient/config_presets.cpp
     components/bestclient/config_presets.h
     components/bestclient/profile_assets.cpp
@@ -2966,6 +2968,7 @@ if(CLIENT)
     components/bestclient/motion_blur_vulkan_state.inl
     components/bestclient/browser_utils.cpp
     components/bestclient/browser_utils.h
+    components/bestclient/settings_search_catalog.inl
     components/bestclient/twitch_chat.cpp
     components/bestclient/twitch_chat.h
     components/bestclient/translate.cpp
