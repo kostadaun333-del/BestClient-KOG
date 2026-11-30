@@ -221,7 +221,6 @@ void CGameClient::OnConsoleInit()
 					      &m_BindWheel, // TClient
 					      &m_FastActions, // bestclient
 					      &m_SnapTap, // bestclient
-					      &m_KogHelper, // kog helper
 					      &m_Optimizer, // bestclient
 					      &m_ProcessPriority, // bestclient
 					      &m_WarList, // TClient

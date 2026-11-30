@@ -555,6 +555,40 @@ void BestClientRenderRealHitbox(IGraphics *pGraphics, CGameClient *pGameClient, 
 	pGraphics->QuadsEnd();
 }
 
+void BestClientRenderHookTargetGlow(IGraphics *pGraphics, CGameClient *pGameClient, int ClientId, vec2 Position, float Alpha)
+{
+	if(!pGraphics || !pGameClient || !g_Config.m_BcHookGlow || g_Config.m_BcHookGlowPower <= 0)
+		return;
+	if(ClientId < 0 || ClientId >= MAX_CLIENTS || pGameClient->m_Snap.m_SpecInfo.m_Active)
+		return;
+	if(!pGameClient->m_Snap.m_pLocalCharacter || !pGameClient->m_Snap.m_aCharacters[ClientId].m_Active)
+		return;
+	if(ClientId == pGameClient->m_aLocalIds[g_Config.m_ClDummy])
+		return;
+
+	const vec2 Target = pGameClient->m_Controls.m_aTargetPos[g_Config.m_ClDummy];
+	// CCharacterCore::PhysicalSize() is 28.0f, matching the hook hit test.
+	if(distance(Target, Position) > 28.0f)
+		return;
+
+	const float Power = std::clamp(g_Config.m_BcHookGlowPower / 100.0f, 0.0f, 1.0f);
+	const float Radius = std::clamp(static_cast<float>(g_Config.m_BcHookGlowSize), 16.0f, 120.0f);
+	const ColorRGBA Glow = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_BcHookGlowColor)).WithAlpha(Power * Alpha);
+
+	pGraphics->TextureClear();
+	pGraphics->BlendAdditive();
+	pGraphics->QuadsBegin();
+	pGraphics->SetColor(Glow.r, Glow.g, Glow.b, Glow.a * 0.12f);
+	pGraphics->DrawCircle(Position.x, Position.y, Radius, 48);
+	pGraphics->SetColor(Glow.r, Glow.g, Glow.b, Glow.a * 0.22f);
+	pGraphics->DrawCircle(Position.x, Position.y, Radius * 0.75f, 48);
+	pGraphics->SetColor(Glow.r, Glow.g, Glow.b, Glow.a * 0.30f);
+	pGraphics->DrawCircle(Position.x, Position.y, 30.0f, 48);
+	pGraphics->QuadsEnd();
+	pGraphics->BlendNormal();
+	pGraphics->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+}
+
 void BestClientRenderVotePercentages(CUi *pUi, ITextRender *pTextRender, const CUIRect &Bars, int Yes, int No, int Total)
 {
 	if(!pUi || !pTextRender || !g_Config.m_BcShowVotePercentage || Total <= 0)
@@ -580,7 +614,9 @@ void BestClientRenderIndicatorIcon(IGraphics *pGraphics, const CUIRect &Rect, bo
 	if(!pGraphics)
 		return;
 
-	const int ImageId = Developer ? IMAGE_BCDEVICON : (Fake ? IMAGE_BCFAKEICON : (Light ? IMAGE_BCLIGHTICON : IMAGE_BCICON));
+	// Fake badges are intentionally not displayed for other players in this fork.
+	(void)Fake;
+	const int ImageId = Developer ? IMAGE_BCDEVICON : (Light ? IMAGE_BCLIGHTICON : IMAGE_BCICON);
 	pGraphics->TextureSet(g_pData->m_aImages[ImageId].m_Id);
 	pGraphics->QuadsBegin();
 	pGraphics->SetColor(Color);

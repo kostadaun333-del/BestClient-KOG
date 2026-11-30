@@ -416,11 +416,6 @@ int CControls::SnapInput(int *pData)
 		const bool RightPressed = m_aInputDirectionRight[g_Config.m_ClDummy] != 0;
 		m_aInputData[g_Config.m_ClDummy].m_Direction = GameClient()->m_SnapTap.ResolveMovementDirection(g_Config.m_ClDummy, LeftPressed, RightPressed, true);
 		ApplyInputDebounce(g_Config.m_ClDummy, m_aInputData[g_Config.m_ClDummy]);
-		// kog helper: correct only movement on an explicitly trusted server
-		{
-			CNetObj_PlayerInput &Input = m_aInputData[g_Config.m_ClDummy];
-			GameClient()->m_KogHelper.ApplyAvoid(&Input.m_Direction, &Input.m_Jump, &Input.m_Fire);
-		}
 		// bestclient
 
 		// dummy copy moves

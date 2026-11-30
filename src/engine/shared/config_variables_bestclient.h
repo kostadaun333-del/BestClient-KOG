@@ -629,12 +629,8 @@ MACRO_CONFIG_INT(BcKeybindMapFormat, bc_keybind_map_format, 2, 0, 2, CFGFLAG_CLI
 // Profiler
 MACRO_CONFIG_INT(BcProfiler, bc_profiler, 0, 0, 1, CFGFLAG_CLIENT, "Show the BestClient profiler overlay")
 
-// KOG helper: trajectory preview + opt-in movement correction on a trusted (private) server
-MACRO_CONFIG_INT(BcKogPreset, bc_kog_preset, 0, 0, 2, CFGFLAG_CLIENT | CFGFLAG_SAVE, "KOG avoid preset: 0 = Basic, 1 = Legit, 2 = Rage")
-MACRO_CONFIG_INT(BcKogMarker, bc_kog_marker, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show the predicted trajectory with the freeze segment marked red")
-MACRO_CONFIG_INT(BcKogInput, bc_kog_input, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Allow movement correction on any server (explicit opt-in)")
-MACRO_CONFIG_STR(BcKogServer, bc_kog_server, 96, "", CFGFLAG_CLIENT | CFGFLAG_SAVE | CFGFLAG_INSENSITIVE, "Deprecated: server address check is disabled; bc_kog_input is the only opt-in")
-MACRO_CONFIG_INT(BcKogHorizon, bc_kog_horizon, 28, 10, 48, CFGFLAG_CLIENT | CFGFLAG_SAVE, "How many ticks of physics to predict ahead")
-MACRO_CONFIG_INT(BcKogSafety, bc_kog_safety, 2, 0, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Minimum improvement before correcting movement (higher = more legit)")
-MACRO_CONFIG_INT(BcKogCooldown, bc_kog_cooldown, 2, 0, 20, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Ticks between corrections in Basic/Legit modes")
-MACRO_CONFIG_INT(BcKogEffects, bc_kog_effects, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Enable the full KOG visual effects bundle at once")
+// Hook target glow: highlights the player whose hitbox is under the crosshair
+MACRO_CONFIG_INT(BcHookGlow, bc_hook_glow, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Highlight the player whose hitbox is under the crosshair")
+MACRO_CONFIG_INT(BcHookGlowPower, bc_hook_glow_power, 70, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow strength (0-100)")
+MACRO_CONFIG_INT(BcHookGlowSize, bc_hook_glow_size, 55, 16, 120, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow radius in world units")
+MACRO_CONFIG_COL(BcHookGlowColor, bc_hook_glow_color, 0x00FF00, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow color")

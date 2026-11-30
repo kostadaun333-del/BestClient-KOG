@@ -1,4 +1,4 @@
-name: KOG helper — release
+name: Hook glow — release
 
 on:
   push:
@@ -21,12 +21,12 @@ jobs:
             os: windows-latest
             cmake-args: -A x64 -DPREFER_BUNDLED_LIBS=ON -DDISCORD=OFF -DTOOLS=OFF -DSERVER=OFF -DDOWNLOAD_GTEST=OFF -DGTEST_FOUND=OFF -DVULKAN=OFF
             package-file: '*-win64.zip'
-            asset-name: BestClient-KOG-win64.zip
+            asset-name: BestClient-Glow-win64.zip
           - name: linux-x64
             os: ubuntu-24.04
             cmake-args: -G Ninja -DCMAKE_BUILD_TYPE=Release -DPREFER_BUNDLED_LIBS=ON -DDISCORD=OFF -DWEBSOCKETS=OFF -DAUTOUPDATE=OFF -DSERVER=OFF -DDOWNLOAD_GTEST=OFF -DGTEST_FOUND=OFF -DVULKAN=OFF
             package-file: '*-linux_x86_64.tar.xz'
-            asset-name: BestClient-KOG-linux_x86_64.tar.xz
+            asset-name: BestClient-Glow-linux_x86_64.tar.xz
 
     steps:
       - name: Checkout (with submodules)
@@ -67,6 +67,6 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: kog-${{ matrix.name }}
+          name: glow-${{ matrix.name }}
           path: release/artifacts/${{ matrix.asset-name }}
           if-no-files-found: error

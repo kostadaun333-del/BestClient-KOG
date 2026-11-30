@@ -2919,8 +2919,6 @@ if(CLIENT)
     components/bestclient/gradient.h
     components/bestclient/jelly_tee.cpp
     components/bestclient/jelly_tee.h
-    components/bestclient/kog_helper.cpp
-    components/bestclient/kog_helper.h
     components/bestclient/flying_name_plates.cpp
     components/bestclient/flying_name_plates.h
     components/bestclient/3d_particles.cpp

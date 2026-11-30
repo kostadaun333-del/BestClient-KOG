@@ -46,7 +46,6 @@
 #include "components/bestclient/flying_name_plates.h" // bestclient
 #include "components/bestclient/gradient.h" // bestclient
 #include "components/bestclient/jelly_tee.h" // bestclient
-#include "components/bestclient/kog_helper.h" // kog helper
 #include "components/bestclient/keystrokes.h" // bestclient
 #include "components/bestclient/music_player.h" // bestclient
 #include "components/bestclient/optimizer.h" // bestclient
@@ -253,7 +252,6 @@ public:
 	CRollbackDemo m_RollbackDemo; // bestclient
 	CFastActions m_FastActions; // bestclient
 	CSnapTap m_SnapTap; // bestclient
-	CKogHelper m_KogHelper; // kog helper
 	CCloudInput m_CloudInput; // bestclient
 	CFastPractice m_FastPractice; // bestclient
 	CDemoTeeEditor m_DemoTeeEditor; // bestclient

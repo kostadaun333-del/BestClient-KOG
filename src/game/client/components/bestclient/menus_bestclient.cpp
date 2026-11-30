@@ -3191,127 +3191,47 @@ void CMenus::RenderSettingsBestClientGameplay(CUIRect MainView)
 	CUIRect LeftColumn = LeftView;
 	LeftColumn.HSplitTop(10.0f, nullptr, &LeftColumn);
 
-	// KOG helper block: visual preview is always available, input correction is opt-in.
+	// Hook target glow: highlights the tee whose hitbox is under the crosshair.
 	{
-		const float KogBlockHeight = LineSize + MarginSmall + 6.0f * (MarginSmall + LineSize);
-		CUIRect KogBlock;
-		LeftColumn.HSplitTop(KogBlockHeight, &KogBlock, &LeftColumn);
+		const float GlowBlockHeight = 5.0f * (MarginSmall + LineSize);
+		CUIRect GlowBlock;
+		LeftColumn.HSplitTop(GlowBlockHeight, &GlowBlock, &LeftColumn);
 
-		CUIRect KogBg = KogBlock;
-		KogBg.w += BlockPadding;
-		KogBg.h += BlockPadding;
-		KogBg.x -= BlockPadding * 0.5f;
-		KogBg.y -= BlockPadding * 0.5f;
-		BestClientUiTheme::DrawUiBlock(&KogBg, IGraphics::CORNER_ALL, 10.0f);
-		KogBg.Draw(ColorRGBA(0.05f, 0.35f, 0.45f, 0.30f), IGraphics::CORNER_ALL, 10.0f);
-		BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcKogPreset, &KogBg);
+		CUIRect GlowBg = GlowBlock;
+		GlowBg.w += BlockPadding;
+		GlowBg.h += BlockPadding;
+		GlowBg.x -= BlockPadding * 0.5f;
+		GlowBg.y -= BlockPadding * 0.5f;
+		BestClientUiTheme::DrawUiBlock(&GlowBg, IGraphics::CORNER_ALL, 10.0f);
+		GlowBg.Draw(ColorRGBA(0.05f, 0.35f, 0.18f, 0.30f), IGraphics::CORNER_ALL, 10.0f);
+		BestClientSettingsSearch::DrawBlockHighlight(&g_Config.m_BcHookGlow, &GlowBg);
 
-		CUIRect Label, Button, Content;
-		KogBlock.HSplitTop(LineSize, &Label, &KogBlock);
-		TextRender()->TextColor(ColorRGBA(0.20f, 0.90f, 1.0f, 1.0f));
-		Ui()->DoLabel(&Label, "KOG-помощник", HeadlineFontSize, TEXTALIGN_ML);
+		CUIRect Label, Button;
+		GlowBlock.HSplitTop(LineSize, &Label, &GlowBlock);
+		TextRender()->TextColor(ColorRGBA(0.25f, 1.0f, 0.45f, 1.0f));
+		Ui()->DoLabel(&Label, BcLocalize("Подсветка для хука"), HeadlineFontSize, TEXTALIGN_ML);
 		TextRender()->TextColor(TextRender()->DefaultTextColor());
-		KogBlock.HSplitTop(MarginSmall, nullptr, &KogBlock);
+		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
 
-		KogBlock.HSplitTop(LineSize, &Button, &KogBlock);
+		GlowBlock.HSplitTop(LineSize, &Button, &GlowBlock);
 		{
-			static CButtonContainer s_KogBasic, s_KogLegit, s_KogRage;
-			CUIRect ButtonsRect = Button;
-			const float Spacing = 2.0f;
-			const float PresetButtonWidth = (ButtonsRect.w - Spacing * 2.0f) / 3.0f;
-			CUIRect BasicButton, LegitButton, RageButton;
-			ButtonsRect.VSplitLeft(PresetButtonWidth, &BasicButton, &ButtonsRect);
-			ButtonsRect.VSplitLeft(Spacing, nullptr, &ButtonsRect);
-			ButtonsRect.VSplitLeft(PresetButtonWidth, &LegitButton, &ButtonsRect);
-			ButtonsRect.VSplitLeft(Spacing, nullptr, &ButtonsRect);
-			RageButton = ButtonsRect;
-			BasicButton.HMargin(2.0f, &BasicButton);
-			LegitButton.HMargin(2.0f, &LegitButton);
-			RageButton.HMargin(2.0f, &RageButton);
-
-			const auto ApplyPreset = [](int Preset) {
-				g_Config.m_BcKogPreset = Preset;
-				if(Preset == 1)
-				{
-					g_Config.m_BcKogHorizon = 24;
-					g_Config.m_BcKogSafety = 4;
-					g_Config.m_BcKogCooldown = 8;
-				}
-				else if(Preset == 2)
-				{
-					g_Config.m_BcKogHorizon = 40;
-					g_Config.m_BcKogSafety = 0;
-					g_Config.m_BcKogCooldown = 0;
-				}
-				else
-				{
-					g_Config.m_BcKogHorizon = 28;
-					g_Config.m_BcKogSafety = 2;
-					g_Config.m_BcKogCooldown = 2;
-				}
-			};
-
-			if(DoButton_Menu(&s_KogBasic, BcLocalize("Базовый"), g_Config.m_BcKogPreset == 0, &BasicButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_L))
-				ApplyPreset(0);
-			if(DoButton_Menu(&s_KogLegit, BcLocalize("Легит"), g_Config.m_BcKogPreset == 1, &LegitButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_NONE))
-				ApplyPreset(1);
-			if(DoButton_Menu(&s_KogRage, BcLocalize("Рейдж"), g_Config.m_BcKogPreset == 2, &RageButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_R))
-				ApplyPreset(2);
+			static CButtonContainer s_HookGlow;
+			DoButton_CheckBoxAutoVMarginAndSet(&s_HookGlow, BcLocalize("Включить подсветку"), &g_Config.m_BcHookGlow, &Button, LineSize);
 		}
+		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
 
-		KogBlock.HSplitTop(MarginSmall, nullptr, &KogBlock);
-		KogBlock.HSplitTop(LineSize, &Content, &KogBlock);
+		GlowBlock.HSplitTop(LineSize, &Button, &GlowBlock);
+		Ui()->DoScrollbarOption(&g_Config.m_BcHookGlowPower, &g_Config.m_BcHookGlowPower, &Button, BcLocalize("Сила свечения"), 0, 100);
+		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
+
+		GlowBlock.HSplitTop(LineSize, &Button, &GlowBlock);
+		Ui()->DoScrollbarOption(&g_Config.m_BcHookGlowSize, &g_Config.m_BcHookGlowSize, &Button, BcLocalize("Размер свечения"), 16, 120);
+		GlowBlock.HSplitTop(MarginSmall, nullptr, &GlowBlock);
+
 		{
-			static CButtonContainer s_KogMarker, s_KogInput;
-			CUIRect MarkerButton, InputButton;
-			Content.VSplitMid(&MarkerButton, &InputButton, MarginSmall);
-			if(DoButton_CheckBox(&s_KogMarker, BcLocalize("Маркер фриза"), g_Config.m_BcKogMarker, &MarkerButton))
-				g_Config.m_BcKogMarker = !g_Config.m_BcKogMarker;
-			if(DoButton_CheckBox(&s_KogInput, BcLocalize("Коррекция движения"), g_Config.m_BcKogInput, &InputButton))
-				g_Config.m_BcKogInput = !g_Config.m_BcKogInput;
-		}
-
-		KogBlock.HSplitTop(MarginSmall, nullptr, &KogBlock);
-		KogBlock.HSplitTop(LineSize, &Button, &KogBlock);
-		Ui()->DoScrollbarOption(&g_Config.m_BcKogHorizon, &g_Config.m_BcKogHorizon, &Button, BcLocalize("Тиков вперёд"), 10, 48);
-
-		KogBlock.HSplitTop(MarginSmall, nullptr, &KogBlock);
-		KogBlock.HSplitTop(LineSize, &Button, &KogBlock);
-		Ui()->DoScrollbarOption(&g_Config.m_BcKogSafety, &g_Config.m_BcKogSafety, &Button, BcLocalize("Порог вмешательства"), 0, 10);
-
-		KogBlock.HSplitTop(MarginSmall, nullptr, &KogBlock);
-		KogBlock.HSplitTop(LineSize, &Content, &KogBlock);
-		{
-			static CButtonContainer s_KogEffects;
-			if(DoButton_CheckBox(&s_KogEffects, BcLocalize("Все эффекты сразу"), g_Config.m_BcKogEffects, &Content))
-			{
-				g_Config.m_BcKogEffects = !g_Config.m_BcKogEffects;
-				const int Enabled = g_Config.m_BcKogEffects ? 1 : 0;
-				g_Config.m_ClDownloadCommunitySkins = Enabled; // ears/community skins
-				g_Config.m_BcJellyTeeOthers = Enabled; // alive skin
-				g_Config.m_BcFrozenSkinDarken = g_Config.m_BcKogEffects ? 35 : 0;
-				g_Config.m_Bc3dParticles = Enabled; // particles
-				g_Config.m_Bc3dParticlesGlow = Enabled;
-				g_Config.m_BcLaserGlow = Enabled; // glow
-				g_Config.m_BcShotgunGlow = Enabled;
-				g_Config.m_BcRocketGlow = Enabled;
-				g_Config.m_BcNameplateGradient = Enabled;
-				g_Config.m_BcNameplateGradientSkin = Enabled;
-				g_Config.m_BcFreezeLightning = Enabled;
-				g_Config.m_BcAmbientDust = Enabled;
-				g_Config.m_BcOptimizerDisableParticles = Enabled ? 0 : g_Config.m_BcOptimizerDisableParticles;
-				g_Config.m_BcOptimizerDisableQuads = Enabled ? 0 : g_Config.m_BcOptimizerDisableQuads;
-				g_Config.m_BcOptimizerDisableHighDetail = Enabled ? 0 : g_Config.m_BcOptimizerDisableHighDetail;
-			}
-		}
-
-		KogBlock.HSplitTop(MarginSmall, nullptr, &KogBlock);
-		KogBlock.HSplitTop(LineSize, &Content, &KogBlock);
-		{
-			const bool KogInputAllowed = GameClient()->m_KogHelper.IsInputAllowed();
-			TextRender()->TextColor(KogInputAllowed ? ColorRGBA(0.35f, 1.0f, 0.55f, 1.0f) : ColorRGBA(1.0f, 0.55f, 0.25f, 1.0f));
-			Ui()->DoLabel(&Content, KogInputAllowed ? BcLocalize("Авоид активен") : BcLocalize("Только маркер: включи коррекцию движения"), 13.0f, TEXTALIGN_ML);
-			TextRender()->TextColor(TextRender()->DefaultTextColor());
+			static CButtonContainer s_HookGlowColor;
+			DoLine_ColorPicker(&s_HookGlowColor, LineSize, 13.0f, MarginSmall, &GlowBlock, BcLocalize("Цвет свечения"), &g_Config.m_BcHookGlowColor,
+				color_cast<ColorRGBA>(ColorHSLA(DefaultConfig::BcHookGlowColor)), false, nullptr, false);
 		}
 
 		LeftColumn.HSplitTop(MarginSmall, nullptr, &LeftColumn);
