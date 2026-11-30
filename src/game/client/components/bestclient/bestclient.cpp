@@ -557,6 +557,8 @@ void BestClientRenderRealHitbox(IGraphics *pGraphics, CGameClient *pGameClient, 
 
 void BestClientRenderHookTargetGlow(IGraphics *pGraphics, CGameClient *pGameClient, int ClientId, vec2 Position, float Alpha)
 {
+	// The glow must stay visible even when other players are drawn with low alpha.
+	(void)Alpha;
 	if(!pGraphics || !pGameClient || !g_Config.m_BcHookGlow || g_Config.m_BcHookGlowPower <= 0)
 		return;
 	if(ClientId < 0 || ClientId >= MAX_CLIENTS || pGameClient->m_Snap.m_SpecInfo.m_Active)
@@ -566,23 +568,31 @@ void BestClientRenderHookTargetGlow(IGraphics *pGraphics, CGameClient *pGameClie
 	if(ClientId == pGameClient->m_aLocalIds[g_Config.m_ClDummy])
 		return;
 
+	const vec2 LocalPos = pGameClient->m_LocalCharacterPos;
 	const vec2 Target = pGameClient->m_Controls.m_aTargetPos[g_Config.m_ClDummy];
-	// CCharacterCore::PhysicalSize() is 28.0f, matching the hook hit test.
-	if(distance(Target, Position) > 28.0f)
+	const vec2 AimDir = normalize(Target - LocalPos);
+	const float TargetDist = distance(Target, LocalPos);
+	const vec2 ToPlayer = Position - LocalPos;
+	const float Along = dot(ToPlayer, AimDir);
+	if(Along <= 0.0f || Along > TargetDist + 32.0f)
+		return;
+	const vec2 Closest = LocalPos + AimDir * Along;
+	// CCharacterCore::PhysicalSize() + 2.0f is the actual hook hit radius.
+	if(distance(Closest, Position) > 30.0f)
 		return;
 
 	const float Power = std::clamp(g_Config.m_BcHookGlowPower / 100.0f, 0.0f, 1.0f);
 	const float Radius = std::clamp(static_cast<float>(g_Config.m_BcHookGlowSize), 16.0f, 120.0f);
-	const ColorRGBA Glow = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_BcHookGlowColor)).WithAlpha(Power * Alpha);
+	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_BcHookGlowColor));
 
 	pGraphics->TextureClear();
 	pGraphics->BlendAdditive();
 	pGraphics->QuadsBegin();
-	pGraphics->SetColor(Glow.r, Glow.g, Glow.b, Glow.a * 0.12f);
+	pGraphics->SetColor(Base.r, Base.g, Base.b, Power * 0.20f);
 	pGraphics->DrawCircle(Position.x, Position.y, Radius, 48);
-	pGraphics->SetColor(Glow.r, Glow.g, Glow.b, Glow.a * 0.22f);
+	pGraphics->SetColor(Base.r, Base.g, Base.b, Power * 0.35f);
 	pGraphics->DrawCircle(Position.x, Position.y, Radius * 0.75f, 48);
-	pGraphics->SetColor(Glow.r, Glow.g, Glow.b, Glow.a * 0.30f);
+	pGraphics->SetColor(Base.r, Base.g, Base.b, Power * 0.55f);
 	pGraphics->DrawCircle(Position.x, Position.y, 30.0f, 48);
 	pGraphics->QuadsEnd();
 	pGraphics->BlendNormal();
