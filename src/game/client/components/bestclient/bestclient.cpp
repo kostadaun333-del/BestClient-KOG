@@ -570,20 +570,30 @@ void BestClientRenderHookTargetGlow(IGraphics *pGraphics, CGameClient *pGameClie
 
 	const vec2 LocalPos = pGameClient->m_LocalCharacterPos;
 	const vec2 Target = pGameClient->m_Controls.m_aTargetPos[g_Config.m_ClDummy];
-	const vec2 AimDir = normalize(Target - LocalPos);
-	const float TargetDist = distance(Target, LocalPos);
-	const vec2 ToPlayer = Position - LocalPos;
-	const float Along = dot(ToPlayer, AimDir);
-	if(Along <= 0.0f || Along > TargetDist + 32.0f)
-		return;
-	const vec2 Closest = LocalPos + AimDir * Along;
+
 	// CCharacterCore::PhysicalSize() + 2.0f is the actual hook hit radius.
-	if(distance(Closest, Position) > 30.0f)
+	bool bCrosshairOnPlayer = distance(Target, Position) <= 30.0f;
+	if(!bCrosshairOnPlayer)
+	{
+		// Also accept the same line test the hook uses, in case the cursor
+		// position is compensated differently (dyncam/spectator camera).
+		const vec2 AimDir = normalize(Target - LocalPos);
+		const float TargetDist = distance(Target, LocalPos);
+		const vec2 ToPlayer = Position - LocalPos;
+		const float Along = dot(ToPlayer, AimDir);
+		if(Along > 0.0f && Along <= TargetDist + 32.0f)
+			bCrosshairOnPlayer = distance(LocalPos + AimDir * Along, Position) <= 30.0f;
+	}
+	if(!bCrosshairOnPlayer)
 		return;
 
 	const float Power = std::clamp(g_Config.m_BcHookGlowPower / 100.0f, 0.0f, 1.0f);
 	const float Radius = std::clamp(static_cast<float>(g_Config.m_BcHookGlowSize), 16.0f, 120.0f);
-	const ColorRGBA Base = color_cast<ColorRGBA>(ColorHSLA(g_Config.m_BcHookGlowColor));
+	ColorHSLA Hsl(g_Config.m_BcHookGlowColor);
+	// Guard against old configs that saved the black 0x00FF00 "green" default.
+	if(Hsl.l <= 0.05f)
+		Hsl = ColorHSLA(0x00FF80U);
+	const ColorRGBA Base = color_cast<ColorRGBA>(Hsl);
 
 	pGraphics->TextureClear();
 	pGraphics->BlendAdditive();

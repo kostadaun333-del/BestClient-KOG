@@ -422,6 +422,23 @@ void CGameClient::OnInit()
 
 	m_pGraphics = Kernel()->RequestInterface<IGraphics>();
 
+	// bestclient: one-time repair of configs created before the hook glow existed.
+	// The old default color was 0x00FF00, which is black when interpreted as HSLA,
+	// and cl_show_others was often saved as 0, so no target player was ever drawn.
+	if(!g_Config.m_BcHookGlowMigrated)
+	{
+		const ColorHSLA OldColor(g_Config.m_BcHookGlowColor);
+		if(g_Config.m_BcHookGlowColor == 0x00FF00U || OldColor.l <= 0.05f)
+			g_Config.m_BcHookGlowColor = 0x00FF80U;
+		g_Config.m_BcHookGlow = 1;
+		g_Config.m_BcHookGlowPower = 100;
+		g_Config.m_ClShowOthers = 1;
+		g_Config.m_ClShowOthersAlpha = 100;
+		g_Config.m_BcHookGlowMigrated = 1;
+		ConfigManager()->Save();
+	}
+	// bestclient
+
 	// propagate pointers
 	m_UI.Init(Kernel());
 	m_UI.SetOnBackButtonPressedCallback([this]() {

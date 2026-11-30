@@ -1165,10 +1165,6 @@ void CPlayers::RenderPlayer(
 
 	RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Position, Alpha, Local, JellyDeform.m_BodyScale, JellyDeform.m_FeetScale, JellyDeform.m_BodyAngle, JellyDeform.m_FeetAngle); // bestclient
 
-	// bestclient: highlight the player whose hitbox is under the crosshair
-	BestClientRenderHookTargetGlow(Graphics(), GameClient(), ClientId, Position, Alpha);
-	// bestclient
-
 	// bestclient
 	if(ClientId >= 0 && Client()->State() == IClient::STATE_DEMOPLAYBACK && ClientId == GameClient()->m_DemoTeeEditor.SelectedClientId() &&
 		pDemoTeeOverride != nullptr && str_comp(pDemoTeeOverride->m_aOriginalName, GameClient()->m_aClients[ClientId].m_aName) == 0)
@@ -1455,6 +1451,18 @@ void CPlayers::OnRender()
 		// bestclient
 		RenderPlayer(ScreenRect, &pClientData->m_RenderPrev, &pClientData->m_RenderCur, &aRenderInfo[RenderLastId], RenderLastId);
 	}
+
+	// bestclient: draw the hook glow last so other tees cannot cover it
+	if(g_Config.m_BcHookGlow)
+	{
+		for(int ClientId = 0; ClientId < MAX_CLIENTS; ClientId++)
+		{
+			if(!IsPlayerInfoAvailable(ClientId))
+				continue;
+			BestClientRenderHookTargetGlow(Graphics(), GameClient(), ClientId, GameClient()->m_aClients[ClientId].m_RenderPos, 1.0f);
+		}
+	}
+	// bestclient
 }
 
 void CPlayers::CreateNinjaTeeRenderInfo()

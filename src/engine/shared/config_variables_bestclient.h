@@ -633,4 +633,6 @@ MACRO_CONFIG_INT(BcProfiler, bc_profiler, 0, 0, 1, CFGFLAG_CLIENT, "Show the Bes
 MACRO_CONFIG_INT(BcHookGlow, bc_hook_glow, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Highlight the player whose hitbox is under the crosshair")
 MACRO_CONFIG_INT(BcHookGlowPower, bc_hook_glow_power, 100, 0, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow strength (0-100)")
 MACRO_CONFIG_INT(BcHookGlowSize, bc_hook_glow_size, 55, 16, 120, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow radius in world units")
-MACRO_CONFIG_COL(BcHookGlowColor, bc_hook_glow_color, 0x00FF00, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow color")
+// HSLA, not RGB: 0x00FF00 would be black (H=0, S=1, L=0). 0x00FF80 is pure green.
+MACRO_CONFIG_COL(BcHookGlowColor, bc_hook_glow_color, 0x00FF80U, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Hook target glow color")
+MACRO_CONFIG_INT(BcHookGlowMigrated, bc_hook_glow_migrated, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "One-time hook glow config migration")
