@@ -398,7 +398,7 @@ void AcDrawTail(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, float 
 	const int Shape = (Item - 1) % 10;
 	const ColorRGBA Root = AcAlpha(AcColor(Item, 0.34f), Alpha);
 	const ColorRGBA TipC = AcAlpha(AcColor(Item, 0.82f), Alpha);
-	const float Sway = sinf(Time * 2.2f + Item * 0.7f) * 0.30f + std::clamp(-Velocity.x / 160.0f, -0.45f, 0.45f);
+	const float Sway = sinf(Time * 2.2f + Item * 0.7f) * 0.30f + std::clamp(-Velocity.x / 1.5f, -0.45f, 0.45f);
 	const vec2 Base = Pos + vec2(-Dir.x * 17.0f * Scale, 6.0f * Scale);
 	vec2 Prev = Base;
 
@@ -567,8 +567,8 @@ void BestClientRenderWings(IGraphics *pGraphics, CGameClient *pGameClient, int C
 		State.m_FlapVel += 7.0f;
 	State.m_WasAirborne = Airborne;
 
-	const float Speed = std::clamp(length(Velocity) / 26.0f, 0.0f, 2.5f);
-	const float Lift = std::clamp(-Vy / 90.0f, 0.0f, 1.4f); // rising = active flapping
+	const float Speed = std::clamp(length(Velocity) / 2.0f, 0.0f, 2.5f);
+	const float Lift = std::clamp(-Vy / 3.0f, 0.0f, 1.4f); // rising = active flapping
 	const float Power = std::clamp(g_Config.m_BcWingsPower / 100.0f, 0.0f, 1.0f);
 	const float Frequency = 2.0f + Speed * 1.1f + Lift * 4.2f + Power * 1.4f;
 	const float Amplitude = 0.18f + Power * 0.28f + Lift * 0.34f + Speed * 0.06f;
