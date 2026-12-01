@@ -1165,9 +1165,14 @@ void CPlayers::RenderPlayer(
 
 	// bestclient: 3D wings behind the local tee
 	BestClientRenderWings(Graphics(), GameClient(), ClientId, Position, Vel, Direction, Alpha);
+	BestClientRenderAvatarAccessories(Graphics(), GameClient(), ClientId, Position, Vel, Direction, Alpha);
 	// bestclient
 
 	RenderTools()->RenderTee(&State, &RenderInfo, Player.m_Emote, Direction, Position, Alpha, Local, JellyDeform.m_BodyScale, JellyDeform.m_FeetScale, JellyDeform.m_BodyAngle, JellyDeform.m_FeetAngle); // bestclient
+
+	// bestclient: glasses and hats sit on top of the tee
+	BestClientRenderAvatarFace(Graphics(), GameClient(), ClientId, Position, Vel, Direction, Alpha);
+	// bestclient
 
 	// bestclient
 	if(ClientId >= 0 && Client()->State() == IClient::STATE_DEMOPLAYBACK && ClientId == GameClient()->m_DemoTeeEditor.SelectedClientId() &&

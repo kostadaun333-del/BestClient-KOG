@@ -734,7 +734,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 	MainView.HSplitTop(BestClientUiTheme::IsNewTabOption() ? 6.0f : 8.0f, nullptr, &MainView);
 
 	auto IsTabHidden = [&](int Tab) {
-		return Tab != BESTCLIENT_TAB_INFO && Tab != BESTCLIENT_TAB_CASINO && IsBestClientTabFlagSet(g_Config.m_BcBestClientSettingsTabs, Tab);
+		return Tab != BESTCLIENT_TAB_INFO && Tab != BESTCLIENT_TAB_AVATAR && IsBestClientTabFlagSet(g_Config.m_BcBestClientSettingsTabs, Tab);
 	};
 
 	const char *apTabNames[NUM_BESTCLIENT_TABS] = {
@@ -743,7 +743,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 		BcLocalize("Others"),
 		BcLocalize("Configs"),
 		BcLocalize("Info"),
-		BcLocalize("Casino"),
+		BcLocalize("Образ"),
 	};
 	const int aTabOrder[NUM_BESTCLIENT_TABS] = {
 		BESTCLIENT_TAB_VISUALS,
@@ -751,7 +751,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 		BESTCLIENT_TAB_OTHERS,
 		BESTCLIENT_TAB_CONFIGS,
 		BESTCLIENT_TAB_INFO,
-		BESTCLIENT_TAB_CASINO,
+		BESTCLIENT_TAB_AVATAR,
 	};
 
 	CButtonContainer *apVisibleButtons[NUM_BESTCLIENT_TABS];
@@ -832,8 +832,8 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 			RenderSettingsBestClientConfigPresets(Content);
 		else if(Tab == BESTCLIENT_TAB_INFO)
 			RenderSettingsBestClientInfo(Content);
-		else if(Tab == BESTCLIENT_TAB_CASINO)
-			RenderSettingsBestClientCasino(Content);
+		else if(Tab == BESTCLIENT_TAB_AVATAR)
+			RenderSettingsBestClientAvatar(Content);
 	};
 
 	// bestclient
@@ -4881,7 +4881,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		BcLocalize("Others"),
 		BcLocalize("Configs"),
 		BcLocalize("Info"),
-		BcLocalize("Casino"),
+		BcLocalize("Образ"),
 	};
 	const int aTabOrder[NUM_BESTCLIENT_TABS] = {
 		BESTCLIENT_TAB_VISUALS,
@@ -4889,7 +4889,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		BESTCLIENT_TAB_OTHERS,
 		BESTCLIENT_TAB_CONFIGS,
 		BESTCLIENT_TAB_INFO,
-		BESTCLIENT_TAB_CASINO,
+		BESTCLIENT_TAB_AVATAR,
 	};
 
 	CUIRect LeftSettings, RightSettings;
@@ -4900,7 +4900,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	int HideableVisibleIndex = 0;
 	for(const int Tab : aTabOrder)
 	{
-		if(Tab == BESTCLIENT_TAB_INFO || Tab == BESTCLIENT_TAB_CASINO)
+		if(Tab == BESTCLIENT_TAB_INFO || Tab == BESTCLIENT_TAB_AVATAR)
 			continue;
 
 		++HideableTabCount;

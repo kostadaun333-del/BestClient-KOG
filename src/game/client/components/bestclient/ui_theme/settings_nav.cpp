@@ -31,7 +31,7 @@ static constexpr int BC_TAB_GAMEPLAY = 1;
 static constexpr int BC_TAB_OTHERS = 2;
 static constexpr int BC_TAB_CONFIGS = 3;
 static constexpr int BC_TAB_INFO = 4;
-static constexpr int BC_TAB_CASINO = 5;
+static constexpr int BC_TAB_AVATAR = 5;
 
 static const int s_aDdnetLeaves[] = {
 	SETTINGS_NAV_LEAF_GENERAL,
@@ -60,7 +60,7 @@ static const int s_aBestclientLeaves[] = {
 	SETTINGS_NAV_LEAF_BC_OTHERS,
 	SETTINGS_NAV_LEAF_BC_CONFIGS,
 	SETTINGS_NAV_LEAF_BC_INFO,
-	SETTINGS_NAV_LEAF_BC_CASINO,
+	SETTINGS_NAV_LEAF_BC_AVATAR,
 };
 
 static int LeafVisualRank(int Leaf)
@@ -170,9 +170,9 @@ SSettingsLeafTarget LeafTarget(int Leaf)
 		Target.m_SettingsPage = CMenus::SETTINGS_BESTCLIENT;
 		Target.m_BestClientTab = BC_TAB_INFO;
 		break;
-	case SETTINGS_NAV_LEAF_BC_CASINO:
+	case SETTINGS_NAV_LEAF_BC_AVATAR:
 		Target.m_SettingsPage = CMenus::SETTINGS_BESTCLIENT;
-		Target.m_BestClientTab = BC_TAB_CASINO;
+		Target.m_BestClientTab = BC_TAB_AVATAR;
 		break;
 	default:
 		Target.m_SettingsPage = CMenus::SETTINGS_GENERAL;
@@ -185,7 +185,7 @@ int GroupForLeaf(int Leaf)
 {
 	if(Leaf >= SETTINGS_NAV_LEAF_TC_SETTINGS && Leaf <= SETTINGS_NAV_LEAF_TC_CONFIGS)
 		return SETTINGS_NAV_GROUP_TCLIENT;
-	if(Leaf >= SETTINGS_NAV_LEAF_BC_VISUALS && Leaf <= SETTINGS_NAV_LEAF_BC_CASINO)
+	if(Leaf >= SETTINGS_NAV_LEAF_BC_VISUALS && Leaf <= SETTINGS_NAV_LEAF_BC_AVATAR)
 		return SETTINGS_NAV_GROUP_BESTCLIENT;
 	return SETTINGS_NAV_GROUP_DDNET;
 }
@@ -239,7 +239,7 @@ int LeafFromState(int SettingsPage, int TClientTab, int BestClientTab)
 		case BC_TAB_OTHERS: return SETTINGS_NAV_LEAF_BC_OTHERS;
 		case BC_TAB_CONFIGS: return SETTINGS_NAV_LEAF_BC_CONFIGS;
 		case BC_TAB_INFO: return SETTINGS_NAV_LEAF_BC_INFO;
-		case BC_TAB_CASINO: return SETTINGS_NAV_LEAF_BC_CASINO;
+		case BC_TAB_AVATAR: return SETTINGS_NAV_LEAF_BC_AVATAR;
 		default: return SETTINGS_NAV_LEAF_BC_VISUALS;
 		}
 	default:
@@ -412,7 +412,7 @@ void CMenus::RenderSettingsNavNewStyle(CUIRect &TabBar)
 		case SETTINGS_NAV_LEAF_BC_OTHERS: return BcLocalize("Others");
 		case SETTINGS_NAV_LEAF_BC_CONFIGS: return BcLocalize("Configs");
 		case SETTINGS_NAV_LEAF_BC_INFO: return BcLocalize("Info");
-		case SETTINGS_NAV_LEAF_BC_CASINO: return BcLocalize("Casino");
+		case SETTINGS_NAV_LEAF_BC_AVATAR: return BcLocalize("Образ");
 		default: return "";
 		}
 	};
@@ -612,11 +612,11 @@ void CMenus::RenderSettingsContentNewStyle(CUIRect MainView)
 	const SSettingsLeafTarget From = LeafTarget(Anim.m_FromIndex);
 	const SSettingsLeafTarget To = LeafTarget(Anim.m_ToIndex);
 	const bool InvolvesAssets = From.m_SettingsPage == SETTINGS_ASSETS || To.m_SettingsPage == SETTINGS_ASSETS;
-	// The casino renders as a full-screen page, so skip the clipped leaf slide for it.
-	const bool InvolvesCasino =
-		(From.m_SettingsPage == SETTINGS_BESTCLIENT && From.m_BestClientTab == BC_TAB_CASINO) ||
-		(To.m_SettingsPage == SETTINGS_BESTCLIENT && To.m_BestClientTab == BC_TAB_CASINO);
-	if(Anim.m_Progress >= 1.0f || Anim.m_FromIndex == Anim.m_ToIndex || InvolvesAssets || InvolvesCasino)
+	// The avatar editor renders as a full-screen page, so skip the clipped leaf slide for it.
+	const bool InvolvesAvatar =
+		(From.m_SettingsPage == SETTINGS_BESTCLIENT && From.m_BestClientTab == BC_TAB_AVATAR) ||
+		(To.m_SettingsPage == SETTINGS_BESTCLIENT && To.m_BestClientTab == BC_TAB_AVATAR);
+	if(Anim.m_Progress >= 1.0f || Anim.m_FromIndex == Anim.m_ToIndex || InvolvesAssets || InvolvesAvatar)
 	{
 		RenderSettingsPage(MainView);
 		return;

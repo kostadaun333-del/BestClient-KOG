@@ -2902,6 +2902,7 @@ if(CLIENT)
     animstate.cpp
     animstate.h
     assets.cpp
+    avatar.cpp
     bc_menu_badges.h
     component.cpp
     component.h
