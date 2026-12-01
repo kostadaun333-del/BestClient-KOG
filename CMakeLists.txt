@@ -2902,12 +2902,12 @@ if(CLIENT)
     animstate.cpp
     animstate.h
     assets.cpp
-    avatar.cpp
     bc_menu_badges.h
     component.cpp
     component.h
     components/background.cpp
     components/background.h
+    components/bestclient/avatar.cpp
     components/bestclient/bestclient.cpp
     components/bestclient/bestclient.h
     components/bestclient/clientindicator/version_label.h
