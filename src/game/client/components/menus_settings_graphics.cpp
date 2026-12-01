@@ -256,7 +256,28 @@ void CMenus::RenderSettingsGraphics(CUIRect MainView)
 		for(uint32_t n = 0; n < GRAPHICS_DRIVER_AGE_TYPE_COUNT; ++n)
 		{
 			auto &Info = aaSupportedBackends[i][n];
-			if(Graphics()->GetDriverVersion(EGraphicsDriverAgeType(n), Info.m_Major, Info.m_Minor, Info.m_Patch, Info.m_pBackendName, EBackendType(i)))
+#ifdef CONF_BACKEND_VULKAN
+			const bool ForceVulkan = i == BACKEND_TYPE_VULKAN && n == GRAPHICS_DRIVER_AGE_TYPE_DEFAULT;
+			if(ForceVulkan)
+			{
+				Info.m_pBackendName = "Vulkan";
+				Info.m_Major = 1;
+				Info.m_Minor = 1;
+				Info.m_Patch = 0;
+			}
+#endif
+			bool Found = Graphics()->GetDriverVersion(EGraphicsDriverAgeType(n), Info.m_Major, Info.m_Minor, Info.m_Patch, Info.m_pBackendName, EBackendType(i));
+#ifdef CONF_BACKEND_VULKAN
+			if(ForceVulkan)
+			{
+				Info.m_pBackendName = "Vulkan";
+				Info.m_Major = 1;
+				Info.m_Minor = 1;
+				Info.m_Patch = 0;
+				Found = true;
+			}
+#endif
+			if(Found)
 			{
 				// don't count blocked opengl drivers
 				if(EBackendType(i) != BACKEND_TYPE_OPENGL || EGraphicsDriverAgeType(n) == GRAPHICS_DRIVER_AGE_TYPE_LEGACY || g_Config.m_GfxDriverIsBlocked == 0)
