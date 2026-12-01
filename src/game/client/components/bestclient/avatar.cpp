@@ -807,18 +807,15 @@ void CMenus::RenderSettingsBestClientAvatar(CUIRect MainView)
 
 	// ---- item grid ----
 	CUIRect ScrollHint;
-	GridArea.HSplitTop(22.0f, &ScrollHint, &GridArea);
-	Ui()->DoLabel(&ScrollHint, "Возьми предмет левой кнопкой и надень на колобка", 13.0f, TEXTALIGN_ML);
-	CUIRect Hint2;
-	GridArea.HSplitTop(20.0f, &Hint2, &GridArea);
-	char aHint[96];
-	str_format(aHint, sizeof(aHint), "Предметов: %d · категория: %s", AVATAR_ITEMS, apCategories[s_Category]);
-	Ui()->DoLabel(&Hint2, aHint, 11.0f, TEXTALIGN_ML);
+	GridArea.HSplitTop(24.0f, &ScrollHint, &GridArea);
+	char aHint[128];
+	str_format(aHint, sizeof(aHint), "ЛКМ: взять и надеть на колобка · %d предметов · %s", AVATAR_ITEMS, apCategories[s_Category]);
+	Ui()->DoLabel(&ScrollHint, aHint, 12.0f, TEXTALIGN_ML);
 
 	const int Columns = 8;
 	const float Gap = 4.0f;
 	const float CellW = (GridArea.w - Gap * (Columns - 1)) / Columns;
-	const float CellH = 46.0f;
+	const float CellH = 40.0f;
 	for(int i = 0; i < AVATAR_ITEMS; ++i)
 	{
 		const int Col = i % Columns;

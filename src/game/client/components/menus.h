@@ -1034,6 +1034,7 @@ private:
 	// bestclient
 	void RenderSettingsBestClientFun(CUIRect MainView);
 	void RenderSettingsBestClientAvatar(CUIRect MainView); // bestclient
+	void RenderSettingsBestClientCasino(CUIRect MainView); // legacy, kept for the old source file
 	// bestclient
 	void RenderSettingsBestClientInfo(CUIRect MainView); // bestclient
 	void RenderChangelog(CUIRect MainView); // bestclient
