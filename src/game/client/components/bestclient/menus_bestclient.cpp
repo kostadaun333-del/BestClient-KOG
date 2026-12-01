@@ -734,7 +734,7 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 	MainView.HSplitTop(BestClientUiTheme::IsNewTabOption() ? 6.0f : 8.0f, nullptr, &MainView);
 
 	auto IsTabHidden = [&](int Tab) {
-		return Tab != BESTCLIENT_TAB_INFO && Tab != BESTCLIENT_TAB_AVATAR && IsBestClientTabFlagSet(g_Config.m_BcBestClientSettingsTabs, Tab);
+		return Tab != BESTCLIENT_TAB_INFO && IsBestClientTabFlagSet(g_Config.m_BcBestClientSettingsTabs, Tab);
 	};
 
 	const char *apTabNames[NUM_BESTCLIENT_TABS] = {
@@ -743,7 +743,6 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 		BcLocalize("Others"),
 		BcLocalize("Configs"),
 		BcLocalize("Info"),
-		BcLocalize("Образ"),
 	};
 	const int aTabOrder[NUM_BESTCLIENT_TABS] = {
 		BESTCLIENT_TAB_VISUALS,
@@ -751,7 +750,6 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 		BESTCLIENT_TAB_OTHERS,
 		BESTCLIENT_TAB_CONFIGS,
 		BESTCLIENT_TAB_INFO,
-		BESTCLIENT_TAB_AVATAR,
 	};
 
 	CButtonContainer *apVisibleButtons[NUM_BESTCLIENT_TABS];
@@ -832,8 +830,6 @@ void CMenus::RenderSettingsBestClient(CUIRect MainView)
 			RenderSettingsBestClientConfigPresets(Content);
 		else if(Tab == BESTCLIENT_TAB_INFO)
 			RenderSettingsBestClientInfo(Content);
-		else if(Tab == BESTCLIENT_TAB_AVATAR)
-			RenderSettingsBestClientAvatar(Content);
 	};
 
 	// bestclient
@@ -920,7 +916,7 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 	const float RealHitboxColorHeight = g_Config.m_BcShowRealHitbox ? RealHitboxColorLineSize + RealHitboxColorLineSpacing : 0.0f;
 	const float VisualsQoLBlockHeight =
 		LineSize + MarginSmall +
-		11.0f * LineSize +
+		13.0f * LineSize +
 		RealHitboxColorHeight +
 		3.0f * LineSize;
 	CUIRect VisualsQoLBlock;
@@ -976,6 +972,17 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 		VisualsQoLBlock.HSplitTop(LineSize, &MaxFpsRow, &VisualsQoLBlock);
 		BcMenuBadges::DrawNew(Graphics(), Ui(), TextRender(), &MaxFpsRow, MarginSmall);
 		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcDisplayMaxFps, BcLocalize("Display max FPS"), &g_Config.m_BcDisplayMaxFps, &MaxFpsRow, LineSize);
+	}
+	{
+		CUIRect FpsOverrideRow;
+		VisualsQoLBlock.HSplitTop(LineSize, &FpsOverrideRow, &VisualsQoLBlock);
+		BcMenuBadges::DrawNew(Graphics(), Ui(), TextRender(), &FpsOverrideRow, MarginSmall);
+		DoButton_CheckBoxAutoVMarginAndSet(&g_Config.m_BcFpsDisplayOverride, BcLocalize("Show custom FPS number"), &g_Config.m_BcFpsDisplayOverride, &FpsOverrideRow, LineSize);
+	}
+	{
+		CUIRect FpsValueRow;
+		VisualsQoLBlock.HSplitTop(LineSize, &FpsValueRow, &VisualsQoLBlock);
+		Ui()->DoScrollbarOption(&g_Config.m_BcFpsDisplayValue, &g_Config.m_BcFpsDisplayValue, &FpsValueRow, BcLocalize("FPS to display"), 1, 9999, &CUi::ms_LinearScrollbarScale, CUi::SCROLLBAR_OPTION_DELAYUPDATE);
 	}
 	static int s_DiscordRpcApplied = -1;
 	if(s_DiscordRpcApplied < 0)
@@ -1666,6 +1673,110 @@ void CMenus::RenderSettingsBestClientVisuals(CUIRect MainView)
 	WingsBlock.HSplitTop(MarginSmall, nullptr, &WingsBlock);
 	static CButtonContainer s_WingsColorButton;
 	DoLine_ColorPicker(&s_WingsColorButton, WingsColorPickerLineSize, 13.0f, MarginSmall, &WingsBlock, BcLocalize("Цвет свечения"), &g_Config.m_BcWingsColor, color_cast<ColorRGBA>(ColorHSLA(DefaultConfig::BcWingsColor)), false, nullptr, false);
+
+	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
+
+	// Visual dress-up picker. Lives directly under the 3D wings settings.
+	{
+		static int s_AvatarCategory = 0;
+		static float s_AvatarPreviewTime = 0.0f;
+		s_AvatarPreviewTime += Client()->RenderFrameTime();
+		s_AvatarCategory = std::clamp(s_AvatarCategory, 0, 4);
+
+		const int CategoryCount = BestClientAvatarItemCount(s_AvatarCategory);
+		const int GridCols = s_AvatarCategory == 0 ? 6 : 5;
+		const int GridRows = (CategoryCount + GridCols - 1) / GridCols;
+		const float CellH = 30.0f;
+		const float AvatarBlockHeight = 22.0f + MarginSmall + 92.0f + MarginSmall + 22.0f + MarginSmall + GridRows * CellH + 22.0f;
+
+		CUIRect AvatarBlock;
+		Column.HSplitTop(AvatarBlockHeight, &AvatarBlock, &Column);
+		CUIRect AvatarBlockBg = AvatarBlock;
+		AvatarBlockBg.w += BlockPadding;
+		AvatarBlockBg.h += BlockPadding;
+		AvatarBlockBg.x -= BlockPadding * 0.5f;
+		AvatarBlockBg.y -= BlockPadding * 0.5f;
+		BestClientUiTheme::DrawUiBlock(&AvatarBlockBg, IGraphics::CORNER_ALL, 10.0f);
+
+		CUIRect HeaderRow;
+		AvatarBlock.HSplitTop(22.0f, &HeaderRow, &AvatarBlock);
+		Ui()->DoLabel(&HeaderRow, BcLocalize("Образ"), HeadlineFontSize, TEXTALIGN_ML);
+		AvatarBlock.HSplitTop(MarginSmall, nullptr, &AvatarBlock);
+
+		CUIRect PreviewRow;
+		AvatarBlock.HSplitTop(92.0f, &PreviewRow, &AvatarBlock);
+		PreviewRow.Draw(ColorRGBA(0.075f, 0.085f, 0.115f, 0.95f), IGraphics::CORNER_ALL, 8.0f);
+		BestClientRenderAvatarPreview(Graphics(), s_AvatarPreviewTime, vec2(PreviewRow.x + PreviewRow.w * 0.5f, PreviewRow.y + 52.0f), 1.25f);
+		AvatarBlock.HSplitTop(MarginSmall, nullptr, &AvatarBlock);
+
+		static CButtonContainer s_AvatarCategoryButtons[5];
+		const char *apCategoryNames[5] = {
+			BcLocalize("Крылья"), BcLocalize("Очки"), BcLocalize("Шляпы"), BcLocalize("Хвосты"), BcLocalize("Ушки"),
+		};
+		CUIRect TabsRow;
+		AvatarBlock.HSplitTop(22.0f, &TabsRow, &AvatarBlock);
+		for(int i = 0; i < 5; ++i)
+		{
+			CUIRect Tab;
+			TabsRow.VSplitLeft(TabsRow.w / 5.0f, &Tab, &TabsRow);
+			if(DoButton_Menu(&s_AvatarCategoryButtons[i], apCategoryNames[i], s_AvatarCategory == i, &Tab, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 4.0f, 0.05f))
+				s_AvatarCategory = i;
+		}
+		AvatarBlock.HSplitTop(MarginSmall, nullptr, &AvatarBlock);
+
+		int *pSelected = nullptr;
+		switch(s_AvatarCategory)
+		{
+		case 0: pSelected = &g_Config.m_BcAvatarWing; break;
+		case 1: pSelected = &g_Config.m_BcAvatarGlasses; break;
+		case 2: pSelected = &g_Config.m_BcAvatarHat; break;
+		case 3: pSelected = &g_Config.m_BcAvatarTail; break;
+		default: pSelected = &g_Config.m_BcAvatarEars; break;
+		}
+		*pSelected = std::clamp(*pSelected, 0, CategoryCount);
+
+		static CButtonContainer s_AvatarItemButtons[5][30];
+		const float CellW = AvatarBlock.w / GridCols;
+		for(int i = 0; i < CategoryCount; ++i)
+		{
+			const int Col = i % GridCols;
+			const int Row = i / GridCols;
+			CUIRect Cell;
+			Cell.x = AvatarBlock.x + Col * CellW;
+			Cell.y = AvatarBlock.y + Row * CellH;
+			Cell.w = CellW - 2.0f;
+			Cell.h = CellH - 2.0f;
+			const bool Active = *pSelected == i + 1;
+			if(Active)
+				Cell.Draw(ColorRGBA(0.18f, 0.42f, 0.32f, 0.85f), IGraphics::CORNER_ALL, 4.0f);
+			if(DoButton_Menu(&s_AvatarItemButtons[s_AvatarCategory][i], "", Active ? 1 : 0, &Cell, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 4.0f))
+			{
+				*pSelected = i + 1;
+				if(s_AvatarCategory == 0)
+				{
+					g_Config.m_BcWings = 1;
+					g_Config.m_BcWingsPreset = std::clamp(i / 5, 0, 5);
+				}
+			}
+			BestClientDrawAvatarIcon(Graphics(), s_AvatarCategory, i + 1, vec2(Cell.x + Cell.w * 0.5f, Cell.y + Cell.h * 0.5f), 0.62f, Active ? 1.0f : 0.78f);
+		}
+		AvatarBlock.y += GridRows * CellH;
+		AvatarBlock.h -= GridRows * CellH;
+
+		CUIRect NameRow, ClearButton;
+		AvatarBlock.HSplitTop(22.0f, &NameRow, &AvatarBlock);
+		NameRow.VSplitRight(76.0f, &NameRow, &ClearButton);
+		char aAvatarBuf[96];
+		str_format(aAvatarBuf, sizeof(aAvatarBuf), "%s: %s", apCategoryNames[s_AvatarCategory], BestClientAvatarItemName(s_AvatarCategory, *pSelected));
+		Ui()->DoLabel(&NameRow, aAvatarBuf, 12.0f, TEXTALIGN_ML);
+		static CButtonContainer s_AvatarClearButton;
+		if(DoButton_Menu(&s_AvatarClearButton, BcLocalize("Снять"), 0, &ClearButton, BUTTONFLAG_LEFT, nullptr, IGraphics::CORNER_ALL, 4.0f, 0.05f))
+		{
+			*pSelected = 0;
+			if(s_AvatarCategory == 0)
+				g_Config.m_BcWings = 0;
+		}
+	}
 
 	Column.HSplitTop(MarginBetweenViews, nullptr, &Column);
 
@@ -4881,7 +4992,6 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		BcLocalize("Others"),
 		BcLocalize("Configs"),
 		BcLocalize("Info"),
-		BcLocalize("Образ"),
 	};
 	const int aTabOrder[NUM_BESTCLIENT_TABS] = {
 		BESTCLIENT_TAB_VISUALS,
@@ -4889,7 +4999,6 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 		BESTCLIENT_TAB_OTHERS,
 		BESTCLIENT_TAB_CONFIGS,
 		BESTCLIENT_TAB_INFO,
-		BESTCLIENT_TAB_AVATAR,
 	};
 
 	CUIRect LeftSettings, RightSettings;
@@ -4900,7 +5009,7 @@ void CMenus::RenderSettingsBestClientInfo(CUIRect MainView)
 	int HideableVisibleIndex = 0;
 	for(const int Tab : aTabOrder)
 	{
-		if(Tab == BESTCLIENT_TAB_INFO || Tab == BESTCLIENT_TAB_AVATAR)
+		if(Tab == BESTCLIENT_TAB_INFO)
 			continue;
 
 		++HideableTabCount;

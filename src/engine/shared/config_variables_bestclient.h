@@ -42,9 +42,10 @@ MACRO_CONFIG_INT(BcCasinoBet, bc_casino_bet, 100, 1, 100000000, CFGFLAG_CLIENT |
 
 // Avatar editor (kolobok dress-up)
 MACRO_CONFIG_INT(BcAvatarWing, bc_avatar_wing, 0, 0, 30, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped wings in the avatar editor (0 = none)")
-MACRO_CONFIG_INT(BcAvatarGlasses, bc_avatar_glasses, 0, 0, 30, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped glasses in the avatar editor (0 = none)")
-MACRO_CONFIG_INT(BcAvatarHat, bc_avatar_hat, 0, 0, 30, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped hat in the avatar editor (0 = none)")
-MACRO_CONFIG_INT(BcAvatarTail, bc_avatar_tail, 0, 0, 30, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped tail in the avatar editor (0 = none)")
+MACRO_CONFIG_INT(BcAvatarGlasses, bc_avatar_glasses, 0, 0, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped glasses in the avatar editor (0 = none)")
+MACRO_CONFIG_INT(BcAvatarHat, bc_avatar_hat, 0, 0, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped hat in the avatar editor (0 = none)")
+MACRO_CONFIG_INT(BcAvatarTail, bc_avatar_tail, 0, 0, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped tail in the avatar editor (0 = none)")
+MACRO_CONFIG_INT(BcAvatarEars, bc_avatar_ears, 0, 0, 10, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Equipped ears in the avatar editor (0 = none)")
 MACRO_CONFIG_INT(BcAvatarShowInGame, bc_avatar_show_in_game, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show equipped avatar accessories on your tee in game")
 
 // Auto update
@@ -72,6 +73,8 @@ MACRO_CONFIG_INT(BcScoreboardFriendMark, bc_scoreboard_friendmark, 1, 0, 1, CFGF
 MACRO_CONFIG_INT(BcShowSpectatorNames, bc_show_spectator_names, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show spectator nicknames in the spectator count HUD")
 MACRO_CONFIG_INT(BcShowVotePercentage, bc_show_vote_percentage, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show yes/no vote percentages on the vote HUD")
 MACRO_CONFIG_INT(BcDisplayMaxFps, bc_display_max_fps, 1, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Show the maximum FPS in the HUD counter instead of the average")
+MACRO_CONFIG_INT(BcFpsDisplayOverride, bc_fps_display_override, 0, 0, 1, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Display a custom FPS number in the HUD counter")
+MACRO_CONFIG_INT(BcFpsDisplayValue, bc_fps_display_value, 240, 1, 99999, CFGFLAG_CLIENT | CFGFLAG_SAVE, "FPS number shown in the HUD counter when the override is enabled")
 MACRO_CONFIG_INT(BcScoreboardScale, bc_scoreboard_scale, 100, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Scoreboard scale in percent, independent of UI scale")
 MACRO_CONFIG_INT(BcWheelScale, bc_wheel_scale, 100, 50, 100, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Bind/emote wheel scale in percent, independent of UI scale")
 MACRO_CONFIG_INT(UiScale, ui_scale, 100, 50, 110, CFGFLAG_CLIENT | CFGFLAG_SAVE, "Global UI scale in percent")

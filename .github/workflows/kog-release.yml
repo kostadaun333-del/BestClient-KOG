@@ -19,12 +19,12 @@ jobs:
         include:
           - name: windows-x64
             os: windows-latest
-            cmake-args: -A x64 -DPREFER_BUNDLED_LIBS=ON -DDISCORD=OFF -DTOOLS=OFF -DSERVER=OFF -DDOWNLOAD_GTEST=OFF -DGTEST_FOUND=OFF -DVULKAN=OFF
+            cmake-args: -A x64 -DPREFER_BUNDLED_LIBS=ON -DDISCORD=OFF -DTOOLS=OFF -DSERVER=OFF -DDOWNLOAD_GTEST=OFF -DGTEST_FOUND=OFF -DVULKAN=ON
             package-file: '*-win64.zip'
             asset-name: BestClient-Glow-win64.zip
           - name: linux-x64
             os: ubuntu-24.04
-            cmake-args: -G Ninja -DCMAKE_BUILD_TYPE=Release -DPREFER_BUNDLED_LIBS=ON -DDISCORD=OFF -DWEBSOCKETS=OFF -DAUTOUPDATE=OFF -DSERVER=OFF -DDOWNLOAD_GTEST=OFF -DGTEST_FOUND=OFF -DVULKAN=OFF
+            cmake-args: -G Ninja -DCMAKE_BUILD_TYPE=Release -DPREFER_BUNDLED_LIBS=ON -DDISCORD=OFF -DWEBSOCKETS=OFF -DAUTOUPDATE=OFF -DSERVER=OFF -DDOWNLOAD_GTEST=OFF -DGTEST_FOUND=OFF -DVULKAN=ON
             package-file: '*-linux_x86_64.tar.xz'
             asset-name: BestClient-Glow-linux_x86_64.tar.xz
 
@@ -42,7 +42,8 @@ jobs:
             libcurl4-openssl-dev libfreetype6-dev libglew-dev libnotify-dev \
             libogg-dev libopus-dev libopusfile-dev libpng-dev \
             libsdl2-dev libsqlite3-dev libavcodec-dev libavformat-dev \
-            libavutil-dev libswresample-dev libswscale-dev libwavpack-dev libx264-dev
+            libavutil-dev libswresample-dev libswscale-dev libwavpack-dev libx264-dev \
+            glslang-tools spirv-tools libvulkan-dev
 
       - name: Build release
         shell: bash

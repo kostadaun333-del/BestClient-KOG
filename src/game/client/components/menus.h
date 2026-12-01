@@ -48,7 +48,6 @@ enum
 	BESTCLIENT_TAB_OTHERS,
 	BESTCLIENT_TAB_CONFIGS,
 	BESTCLIENT_TAB_INFO,
-	BESTCLIENT_TAB_AVATAR,
 	NUM_BESTCLIENT_TABS,
 };
 
@@ -1033,9 +1032,9 @@ private:
 	void RenderSettingsBestClientOthers(CUIRect MainView);
 	// bestclient
 	void RenderSettingsBestClientFun(CUIRect MainView);
-	void RenderSettingsBestClientAvatar(CUIRect MainView); // bestclient
 	void RenderSettingsBestClientCasino(CUIRect MainView); // legacy, kept for the old source file
 	// bestclient
+	void RenderSettingsBestClientAvatar(CUIRect MainView); // legacy editor, no tab
 	void RenderSettingsBestClientInfo(CUIRect MainView); // bestclient
 	void RenderChangelog(CUIRect MainView); // bestclient
 	void RenderSettingsBestClientConfigPresets(CUIRect MainView); // bestclient

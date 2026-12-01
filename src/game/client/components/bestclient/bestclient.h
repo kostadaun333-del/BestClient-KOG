@@ -100,6 +100,10 @@ void BestClientRenderHookTargetGlow(class IGraphics *pGraphics, class CGameClien
 void BestClientRenderWings(class IGraphics *pGraphics, class CGameClient *pGameClient, int ClientId, vec2 Position, vec2 Velocity, vec2 Direction, float Alpha);
 void BestClientRenderAvatarAccessories(class IGraphics *pGraphics, class CGameClient *pGameClient, int ClientId, vec2 Position, vec2 Velocity, vec2 Direction, float Alpha);
 void BestClientRenderAvatarFace(class IGraphics *pGraphics, class CGameClient *pGameClient, int ClientId, vec2 Position, vec2 Velocity, vec2 Direction, float Alpha);
+int BestClientAvatarItemCount(int Category);
+const char *BestClientAvatarItemName(int Category, int Item);
+void BestClientDrawAvatarIcon(class IGraphics *pGraphics, int Category, int Item, vec2 Center, float Scale, float Alpha);
+void BestClientRenderAvatarPreview(class IGraphics *pGraphics, float Time, vec2 Center, float Scale);
 void BestClientRenderVotePercentages(class CUi *pUi, class ITextRender *pTextRender, const class CUIRect &Bars, int Yes, int No, int Total);
 void BestClientRenderIndicatorIcon(class IGraphics *pGraphics, const class CUIRect &Rect, bool Developer = false, bool Fake = false, bool Light = false, ColorRGBA Color = ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f));
 

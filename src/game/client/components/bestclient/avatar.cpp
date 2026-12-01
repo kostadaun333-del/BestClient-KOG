@@ -224,22 +224,7 @@ void AcDrawWingSide(IGraphics *pG, vec2 Pos, int Side, int Item, float Scale, fl
 		AcLine(pG, A, B, W, Bone);
 	}
 
-	// Demon families shed yellow ember-ash that drifts downward.
-	if(Family == 1)
-	{
-		for(int i = 0; i < 18; ++i)
-		{
-			const float Phase = fmodf(Time * 0.42f + i * 0.173f, 1.0f);
-			const float Drift = sinf(Time * 1.6f + i * 2.3f) * 6.0f;
-			const vec2 AshPos = Pos + vec2(
-								 Side * (26.0f + 58.0f * Phase) * Scale + Drift * Scale,
-								 (-18.0f + Phase * 116.0f) * Scale);
-			const float A = (1.0f - Phase) * (0.45f + 0.2f * sinf(i)) * Alpha;
-			const ColorRGBA Ash(1.0f, 0.70f + 0.22f * (1.0f - Phase), 0.12f, A);
-			AcDot(pG, AshPos, (0.8f + 1.8f * (1.0f - Phase)) * Scale, Ash, 8);
-		}
 	}
-}
 
 void AcDrawWings(IGraphics *pG, vec2 Pos, int Item, float Scale, float Flap, float Time, float Alpha)
 {
@@ -261,6 +246,9 @@ void AcDrawGlasses(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, flo
 	const int Shape = (Item - 1) % 10;
 	const ColorRGBA Frame = AcAlpha(AcColor(Item, 0.72f), Alpha);
 	const ColorRGBA Lens = AcAlpha(AcColor(Item, 0.32f, 0.62f), Alpha * 0.72f);
+	const ColorRGBA FrameShadow = AcAlpha(ColorRGBA(0.0f, 0.0f, 0.0f, 1.0f), Alpha * 0.34f);
+	const ColorRGBA LensShine = AcAlpha(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), Alpha * 0.26f);
+	const ColorRGBA RimShine = AcAlpha(AcMix(Frame, ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), 0.55f), Alpha * 0.8f);
 	const vec2 Center = Pos + vec2(Dir.x * 3.0f * Scale, -11.0f * Scale);
 	const float Sep = 6.6f * Scale;
 	const float R = 4.6f * Scale;
@@ -271,8 +259,11 @@ void AcDrawGlasses(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, flo
 
 	if(Shape == 2) // single wide visor
 	{
+		AcQuadFlat(pG, Center + vec2(-13.0f, -3.5f) * Scale + vec2(0.0f, 1.2f) * Scale, Center + vec2(13.0f, -3.5f) * Scale + vec2(0.0f, 1.2f) * Scale, Center + vec2(12.0f, 4.0f) * Scale + vec2(0.0f, 1.2f) * Scale, Center + vec2(-12.0f, 4.0f) * Scale + vec2(0.0f, 1.2f) * Scale, FrameShadow);
 		AcQuadFlat(pG, Center + vec2(-13.0f, -3.5f) * Scale, Center + vec2(13.0f, -3.5f) * Scale, Center + vec2(12.0f, 4.0f) * Scale, Center + vec2(-12.0f, 4.0f) * Scale, Frame);
 		AcQuadFlat(pG, Center + vec2(-11.5f, -2.0f) * Scale, Center + vec2(11.5f, -2.0f) * Scale, Center + vec2(10.5f, 2.5f) * Scale, Center + vec2(-10.5f, 2.5f) * Scale, Lens);
+		AcQuadFlat(pG, Center + vec2(-11.0f, -2.0f) * Scale, Center + vec2(11.0f, -2.0f) * Scale, Center + vec2(8.0f, -0.2f) * Scale, Center + vec2(-8.0f, -0.2f) * Scale, LensShine);
+		AcLine(pG, Center + vec2(-11.0f, -3.0f) * Scale, Center + vec2(10.0f, -3.0f) * Scale, 0.9f * Scale, RimShine);
 	}
 	else
 	{
@@ -281,8 +272,13 @@ void AcDrawGlasses(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, flo
 			if(Shape == 3 && Side < 0) // monocle: only one lens
 				continue;
 			const vec2 C = Center + vec2(Side * Sep, 0.0f);
+			AcDot(pG, C + vec2(0.8f, 1.0f) * Scale, R * 1.22f, FrameShadow, 16);
 			AcDot(pG, C, R * 1.22f, Frame, 16);
 			AcDot(pG, C, R, Lens, 16);
+			AcQuadFlat(pG, C + vec2(-R * 0.82f, -R * 0.40f), C + vec2(R * 0.82f, -R * 0.40f), C + vec2(R * 0.55f, R * 0.10f), C + vec2(-R * 0.55f, R * 0.10f), LensShine);
+			AcLine(pG, C + vec2(-R * 0.82f, -R * 0.62f), C + vec2(R * 0.55f, -R * 0.86f), 0.8f * Scale, RimShine);
+			AcLine(pG, C + vec2(Side * R * 1.05f, -R * 0.25f), C + vec2(Side * R * 2.6f, -R * 0.75f), 1.5f * Scale, FrameShadow);
+			AcLine(pG, C + vec2(Side * R * 1.02f, -R * 0.34f), C + vec2(Side * R * 2.55f, -R * 0.84f), 1.0f * Scale, Frame);
 			if(Shape == 0 || Shape == 6 || Shape == 7) // bright glint
 				AcDot(pG, C + vec2(-R * 0.35f, -R * 0.35f), R * 0.28f, AcAlpha(ColorRGBA(1.0f, 1.0f, 1.0f, 1.0f), Alpha * 0.7f), 8);
 			if(Shape == 1) // square frames
@@ -320,10 +316,17 @@ void AcDrawHat(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, float A
 	const ColorRGBA Dark = AcAlpha(AcColor(Item, 0.30f), Alpha);
 	const ColorRGBA Light = AcAlpha(AcColor(Item, 0.85f), Alpha);
 	const vec2 C = Pos + vec2(Dir.x * 2.0f * Scale, -24.0f * Scale);
+	const ColorRGBA HatShadow = AcAlpha(ColorRGBA(0.0f, 0.0f, 0.0f, 1.0f), Alpha * 0.32f);
 
 	pG->TextureClear();
 	pG->BlendNormal();
 	pG->QuadsBegin();
+
+	if(Shape != 5)
+	{
+		AcQuadFlat(pG, C + vec2(-13.0f, 5.0f) * Scale, C + vec2(13.0f, 5.0f) * Scale, C + vec2(12.0f, 6.4f) * Scale, C + vec2(-12.0f, 6.4f) * Scale, HatShadow);
+		AcLine(pG, C + vec2(-9.0f, 1.5f) * Scale, C + vec2(9.0f, 1.5f) * Scale, 1.1f * Scale, AcAlpha(Light, Alpha * 0.5f));
+	}
 
 	switch(Shape)
 	{
@@ -416,7 +419,12 @@ void AcDrawTail(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, float 
 		const float Width = mix(5.2f, 1.0f, T) * Scale * (Shape == 4 ? 1.5f : 1.0f);
 		const ColorRGBA C0 = AcAlpha(AcMix(Root, TipC, T * 0.6f), Alpha * 0.96f);
 		const ColorRGBA C1 = AcAlpha(AcMix(Root, TipC, T * 0.9f), Alpha);
+		const ColorRGBA TailShadow = AcAlpha(ColorRGBA(0.0f, 0.0f, 0.0f, 1.0f), Alpha * 0.30f);
+		const float SW = Width + 1.1f * Scale;
+		AcQuadFlat(pG, Prev + Perp * SW + vec2(0.0f, 1.0f) * Scale, Prev - Perp * SW + vec2(0.0f, 1.0f) * Scale, P - Perp * (SW * 0.8f) + vec2(0.0f, 1.0f) * Scale, P + Perp * (SW * 0.8f) + vec2(0.0f, 1.0f) * Scale, TailShadow);
 		AcQuad(pG, Prev + Perp * Width, Prev - Perp * Width, P - Perp * (Width * 0.75f), P + Perp * (Width * 0.75f), C0, C0, C1, C1);
+		const float HW = std::max(0.55f, Width * 0.18f);
+		AcQuadFlat(pG, Prev + Perp * HW, Prev - Perp * HW, P - Perp * (HW * 0.7f), P + Perp * (HW * 0.7f), AcAlpha(AcMix(Root, TipC, 0.72f), Alpha * 0.55f));
 		Prev = P;
 	}
 
@@ -449,10 +457,83 @@ void AcDrawTail(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, float 
 	pG->QuadsEnd();
 }
 
+// ------------------------------------------------------------------ ears ---
+void AcDrawEars(IGraphics *pG, vec2 Pos, vec2 Dir, int Item, float Scale, float Time, float Lean, float Alpha)
+{
+	if(Item <= 0)
+		return;
+	const int Shape = (Item - 1) % 10;
+	const ColorRGBA Main = AcAlpha(AcColor(Item, 0.64f), Alpha);
+	const ColorRGBA Dark = AcAlpha(AcColor(Item, 0.28f), Alpha);
+	const ColorRGBA Light = AcAlpha(AcColor(Item, 0.88f), Alpha);
+	const ColorRGBA Shadow = AcAlpha(ColorRGBA(0.0f, 0.0f, 0.0f, 1.0f), Alpha * 0.34f);
+	const float Wiggle = sinf(Time * 3.1f + Shape * 0.6f) * 0.055f;
+	const float Sway = std::clamp(Lean + Wiggle, -0.62f, 0.62f);
+
+	pG->TextureClear();
+	pG->BlendNormal();
+	pG->QuadsBegin();
+
+	for(int Side = -1; Side <= 1; Side += 2)
+	{
+		const vec2 Base = Pos + vec2(Side * 8.0f * Scale + Dir.x * 1.0f * Scale, -18.0f * Scale);
+		const float Height = (Shape == 1 || Shape == 3 ? 22.0f : 13.0f) * Scale;
+		const vec2 Bend = vec2(Side * (3.0f + Sway * 12.0f) * Scale, -Height);
+		const vec2 Tip = Base + Bend;
+
+		// contact shadow, then the shaded body of the ear
+		AcQuadFlat(pG, Base + vec2(0.0f, 1.4f) * Scale + vec2(Side * 4.0f, 0.0f) * Scale, Base + vec2(0.0f, 1.4f) * Scale + vec2(Side * 10.0f, 0.0f) * Scale, Base + Bend * 0.62f + vec2(0.0f, 1.4f) * Scale + vec2(Side * 2.0f, 0.0f) * Scale, Base + Bend * 0.62f + vec2(0.0f, 1.4f) * Scale + vec2(Side * -2.0f, 0.0f) * Scale, Shadow);
+		switch(Shape)
+		{
+		case 1: // long elf ear
+		case 2: // fox
+		case 4: // demon horn
+			AcQuad(pG, Base + vec2(Side * -4.0f, 2.0f) * Scale, Base + vec2(Side * 6.0f, 1.0f) * Scale, Tip + vec2(Side * 2.0f, 0.0f) * Scale, Tip + vec2(Side * -1.0f, 2.0f) * Scale, Dark, Main, Light, Main);
+			break;
+		case 3: // bunny
+		{
+			const vec2 Mid = Base + Bend * 0.52f;
+			AcQuad(pG, Base + vec2(Side * -4.2f, 0.0f) * Scale, Base + vec2(Side * 4.2f, 0.0f) * Scale, Mid + vec2(Side * 3.2f, 0.0f) * Scale, Mid + vec2(Side * -3.2f, 0.0f) * Scale, Dark, Main, Light, Main);
+			AcQuad(pG, Mid + vec2(Side * -3.2f, 0.0f) * Scale, Mid + vec2(Side * 3.2f, 0.0f) * Scale, Tip + vec2(Side * 1.6f, 0.0f) * Scale, Tip + vec2(Side * -1.6f, 0.0f) * Scale, Main, Light, Light, Main);
+			break;
+		}
+		case 5: // feather
+			AcQuad(pG, Base + vec2(Side * -4.0f, 0.0f) * Scale, Base + vec2(Side * 4.0f, 0.0f) * Scale, Tip, Tip + vec2(Side * -2.0f, 0.0f) * Scale, Dark, Main, Light, Main);
+			AcLine(pG, Base, Tip, 1.0f * Scale, AcAlpha(Light, Alpha * 0.7f));
+			break;
+		case 6: // bear
+			AcDot(pG, Base + vec2(Side * 2.0f, -4.0f) * Scale + vec2(0.0f, 1.0f) * Scale, 5.2f * Scale, Shadow, 14);
+			AcDot(pG, Base + vec2(Side * 2.0f, -4.0f) * Scale, 5.2f * Scale, Main, 14);
+			AcDot(pG, Base + vec2(Side * 1.0f, -6.0f) * Scale, 2.6f * Scale, Light, 12);
+			break;
+		case 7: // antlers
+			AcLine(pG, Base, Tip, 2.0f * Scale, Dark);
+			AcLine(pG, Base + vec2(0.0f, 0.6f) * Scale, Tip, 1.2f * Scale, Main);
+			AcLine(pG, Base + Bend * 0.55f, Base + Bend * 0.55f + vec2(Side * 8.0f, -5.0f) * Scale, 1.5f * Scale, Main);
+			AcLine(pG, Base + Bend * 0.78f, Base + Bend * 0.78f + vec2(Side * -6.0f, -4.0f) * Scale, 1.2f * Scale, Light);
+			break;
+		case 8: // leaf
+			AcQuad(pG, Base + vec2(Side * -5.0f, 0.0f) * Scale, Base + vec2(Side * 5.0f, 0.0f) * Scale, Tip + vec2(Side * 3.0f, -2.0f) * Scale, Tip + vec2(Side * -3.0f, -2.0f) * Scale, Dark, Main, Light, Main);
+			AcLine(pG, Base, Tip, 0.9f * Scale, AcAlpha(Light, Alpha * 0.7f));
+			break;
+		case 9: // star
+			AcDot(pG, Tip, 4.2f * Scale, Main, 6);
+			AcDot(pG, Tip + vec2(-1.0f, -1.0f) * Scale, 2.0f * Scale, Light, 6);
+			AcLine(pG, Base, Tip, 1.3f * Scale, Dark);
+			break;
+		default: // cat
+			AcQuad(pG, Base + vec2(Side * -5.0f, 1.0f) * Scale, Base + vec2(Side * 5.0f, 1.0f) * Scale, Tip, Tip + vec2(Side * -1.5f, 2.0f) * Scale, Dark, Main, Light, Main);
+			AcQuad(pG, Base + vec2(Side * -2.0f, 0.0f) * Scale, Base + vec2(Side * 1.5f, 0.0f) * Scale, Base + Bend * 0.62f + vec2(Side * 0.6f, 0.0f) * Scale, Base + Bend * 0.62f + vec2(Side * -1.0f, 0.0f) * Scale, AcAlpha(Light, Alpha * 0.72f), AcAlpha(Light, Alpha * 0.72f), AcAlpha(Main, Alpha * 0.72f), AcAlpha(Main, Alpha * 0.72f));
+			break;
+		}
+	}
+	pG->QuadsEnd();
+}
+
 // Item names shown in the editor and in the equipped list.
 const char *AcItemName(int Category, int Item)
 {
-	static char aNames[4][AVATAR_ITEMS][32];
+	static char aNames[5][AVATAR_ITEMS][32];
 	if(Item <= 0)
 		return BcLocalize("Пусто");
 	const int Id = std::clamp(Item, 1, AVATAR_ITEMS) - 1;
@@ -462,6 +543,7 @@ const char *AcItemName(int Category, int Item)
 	const char *apHats[10] = {"Корона", "Кепка", "Цилиндр", "Колпак", "Ковбой", "Ореол", "Рога", "Шапка", "Пропеллер", "Цветок"};
 	const char *apTails[10] = {"Перо", "Стрела", "Пух", "Лиса", "Грива", "Пламя", "Лёд", "Лента", "Звезда", "Кольцо"};
 	const char *apWings[10] = {"Свет", "Угли", "Крылья", "Чешуя", "Пух", "Лёд", "Стекло", "Пламя", "Перо", "Радуга"};
+	const char *apEars[10] = {"Кошка", "Эльф", "Лиса", "Кролик", "Рога", "Перо", "Медведь", "Олени", "Лист", "Звезда"};
 	const char *apBase = "Очки";
 	switch(Category)
 	{
@@ -469,6 +551,7 @@ const char *AcItemName(int Category, int Item)
 	case 1: apBase = apGlasses[Id % 10]; break;
 	case 2: apBase = apHats[Id % 10]; break;
 	case 3: apBase = apTails[Id % 10]; break;
+	case 4: apBase = apEars[Id % 10]; break;
 	}
 	if(Category == 0)
 		str_format(pBuf, sizeof(aNames[0][0]), "%s · %s %d", apBase, apFamilies[Id / 5], Id % 5 + 1);
@@ -502,6 +585,13 @@ void AcDrawIcon(IGraphics *pG, int Category, int Item, vec2 Center, float Scale,
 		AcQuadFlat(pG, Center + vec2(-10.0f, 4.0f) * Scale, Center + vec2(10.0f, 4.0f) * Scale, Center + vec2(8.0f, -3.0f) * Scale, Center + vec2(-8.0f, -3.0f) * Scale, A);
 		AcQuadFlat(pG, Center + vec2(-6.0f, -3.0f) * Scale, Center + vec2(6.0f, -3.0f) * Scale, Center + vec2(3.0f, -12.0f) * Scale, Center + vec2(-3.0f, -12.0f) * Scale, B);
 		break;
+	case 4: // ears
+		for(int Side = -1; Side <= 1; Side += 2)
+		{
+			AcQuadFlat(pG, Center + vec2(Side * 3.0f, 5.0f) * Scale, Center + vec2(Side * 10.0f, 4.0f) * Scale, Center + vec2(Side * 9.0f, -9.0f) * Scale, Center + vec2(Side * 5.0f, -4.0f) * Scale, A);
+			AcQuadFlat(pG, Center + vec2(Side * 4.5f, 3.0f) * Scale, Center + vec2(Side * 8.0f, 2.0f) * Scale, Center + vec2(Side * 7.5f, -5.5f) * Scale, Center + vec2(Side * 5.5f, -2.0f) * Scale, B);
+		}
+		break;
 	default: // tail
 	{
 		vec2 Prev = Center + vec2(6.0f, -6.0f) * Scale;
@@ -525,6 +615,10 @@ struct SAvatarState
 	float m_FlapVel = 0.0f;
 	float m_LastVy = 0.0f;
 	bool m_WasAirborne = false;
+	float m_TailLean = 0.0f;
+	float m_TailLeanVel = 0.0f;
+	float m_EarLean = 0.0f;
+	float m_EarLeanVel = 0.0f;
 };
 
 SAvatarState s_aAvatar[MAX_CLIENTS];
@@ -537,17 +631,69 @@ int ActiveWing(int ClientId)
 	if(g_Config.m_BcAvatarWing > 0)
 		return g_Config.m_BcAvatarWing;
 	if(g_Config.m_BcWings)
-		return std::clamp(g_Config.m_BcWingsPreset + 1, 1, AVATAR_ITEMS);
+		return std::clamp(g_Config.m_BcWingsPreset * 5 + 1, 1, AVATAR_ITEMS);
 	return 0;
 }
 } // namespace
+
+// --------------------------------------------------- settings UI helpers ---
+int BestClientAvatarItemCount(int Category)
+{
+	return Category == 0 ? AVATAR_ITEMS : 10;
+}
+
+const char *BestClientAvatarItemName(int Category, int Item)
+{
+	return AcItemName(Category, Item);
+}
+
+void BestClientDrawAvatarIcon(IGraphics *pGraphics, int Category, int Item, vec2 Center, float Scale, float Alpha)
+{
+	if(!pGraphics)
+		return;
+	pGraphics->TextureClear();
+	pGraphics->BlendNormal();
+	pGraphics->QuadsBegin();
+	AcDrawIcon(pGraphics, Category, Item, Center, Scale, Alpha);
+	pGraphics->QuadsEnd();
+}
+
+void BestClientRenderAvatarPreview(IGraphics *pGraphics, float Time, vec2 Center, float Scale)
+{
+	if(!pGraphics)
+		return;
+	const vec2 Facing(1.0f, 0.0f);
+	const int Wing = ActiveWing(-1);
+	AcDrawTail(pGraphics, Center, Facing, g_Config.m_BcAvatarTail, Scale * 0.95f, Time, vec2(0.0f, 0.0f), 1.0f);
+	AcDrawWings(pGraphics, Center, Wing, Scale * 0.95f, sinf(Time * 3.2f) * 0.20f, Time, 1.0f);
+
+	pGraphics->TextureClear();
+	pGraphics->BlendNormal();
+	pGraphics->QuadsBegin();
+	AcDot(pGraphics, Center + vec2(0.0f, 2.0f) * Scale, 17.0f * Scale, ColorRGBA(0.28f, 0.17f, 0.10f, 0.55f), 24);
+	AcDot(pGraphics, Center, 16.5f * Scale, ColorRGBA(0.94f, 0.75f, 0.48f, 1.0f), 24);
+	AcDot(pGraphics, Center + vec2(-4.5f, -5.5f) * Scale, 5.0f * Scale, ColorRGBA(1.0f, 1.0f, 1.0f, 0.22f), 12);
+	AcDot(pGraphics, Center + vec2(-6.5f, 1.5f) * Scale, 2.8f * Scale, ColorRGBA(1.0f, 0.45f, 0.45f, 0.42f), 12);
+	AcDot(pGraphics, Center + vec2(6.5f, 1.5f) * Scale, 2.8f * Scale, ColorRGBA(1.0f, 0.45f, 0.45f, 0.42f), 12);
+	AcDot(pGraphics, Center + vec2(-5.5f, -1.0f) * Scale, 2.0f * Scale, ColorRGBA(0.12f, 0.10f, 0.09f, 1.0f), 10);
+	AcDot(pGraphics, Center + vec2(5.5f, -1.0f) * Scale, 2.0f * Scale, ColorRGBA(0.12f, 0.10f, 0.09f, 1.0f), 10);
+	pGraphics->QuadsEnd();
+
+	AcDrawEars(pGraphics, Center, Facing, g_Config.m_BcAvatarEars, Scale * 0.95f, Time, sinf(Time * 2.1f) * 0.14f, 1.0f);
+	AcDrawGlasses(pGraphics, Center, Facing, g_Config.m_BcAvatarGlasses, Scale * 0.95f, 1.0f);
+	AcDrawHat(pGraphics, Center, Facing, g_Config.m_BcAvatarHat, Scale * 0.95f, 1.0f);
+	pGraphics->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+}
 
 // --------------------------------------------------------- in-game render ---
 void BestClientRenderWings(IGraphics *pGraphics, CGameClient *pGameClient, int ClientId, vec2 Position, vec2 Velocity, vec2 Direction, float Alpha)
 {
 	(void)Direction;
-	if(!pGraphics || !pGameClient || Alpha <= 0.0f || ClientId < 0 || ClientId >= MAX_CLIENTS)
+	if(!pGraphics || !pGameClient || ClientId < 0 || ClientId >= MAX_CLIENTS)
 		return;
+	SAvatarState &State = s_aAvatar[ClientId];
+	const float DeltaTime = std::clamp(pGameClient->Client()->RenderFrameTime(), 0.0f, 0.05f);
+	State.m_Time += DeltaTime;
 	if(!BcIsOwnTee(pGameClient, ClientId) || BcFxSuppressed(pGameClient))
 		return;
 	if(pGameClient->m_Snap.m_SpecInfo.m_Active)
@@ -555,10 +701,6 @@ void BestClientRenderWings(IGraphics *pGraphics, CGameClient *pGameClient, int C
 	const int Wing = ActiveWing(ClientId);
 	if(Wing <= 0)
 		return;
-
-	SAvatarState &State = s_aAvatar[ClientId];
-	const float DeltaTime = std::clamp(pGameClient->Client()->RenderFrameTime(), 0.0f, 0.05f);
-	State.m_Time += DeltaTime;
 
 	// Jump detection: a sharp upward velocity gives an impulse to the flap spring.
 	const float Vy = Velocity.y;
@@ -596,7 +738,12 @@ void BestClientRenderAvatarAccessories(IGraphics *pGraphics, CGameClient *pGameC
 	if(pGameClient->m_Snap.m_SpecInfo.m_Active)
 		return;
 	SAvatarState &State = s_aAvatar[ClientId];
-	AcDrawTail(pGraphics, Position, Direction, g_Config.m_BcAvatarTail, 1.0f, State.m_Time, Velocity, Alpha);
+	const float DeltaTime = std::clamp(pGameClient->Client()->RenderFrameTime(), 0.0f, 0.05f);
+	const float TailTarget = std::clamp(-Velocity.x / 1.5f, -0.45f, 0.45f);
+	State.m_TailLeanVel += (TailTarget - State.m_TailLean) * 42.0f * DeltaTime;
+	State.m_TailLeanVel *= 1.0f / (1.0f + 6.0f * DeltaTime);
+	State.m_TailLean += State.m_TailLeanVel * DeltaTime;
+	AcDrawTail(pGraphics, Position, Direction, g_Config.m_BcAvatarTail, 1.0f, State.m_Time, vec2(-State.m_TailLean * 1.5f, Velocity.y), Alpha);
 	pGraphics->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
 }
 
@@ -607,13 +754,19 @@ void BestClientRenderAvatarFace(IGraphics *pGraphics, CGameClient *pGameClient, 
 		return;
 	if(!g_Config.m_BcAvatarShowInGame || Alpha <= 0.0f)
 		return;
-	if(g_Config.m_BcAvatarGlasses <= 0 && g_Config.m_BcAvatarHat <= 0)
+	if(g_Config.m_BcAvatarGlasses <= 0 && g_Config.m_BcAvatarHat <= 0 && g_Config.m_BcAvatarEars <= 0)
 		return;
 	if(!BcIsOwnTee(pGameClient, ClientId) || BcFxSuppressed(pGameClient))
 		return;
 	if(pGameClient->m_Snap.m_SpecInfo.m_Active)
 		return;
 	SAvatarState &State = s_aAvatar[ClientId];
+	const float DeltaTime = std::clamp(pGameClient->Client()->RenderFrameTime(), 0.0f, 0.05f);
+	const float EarTarget = std::clamp(-Velocity.x / 8.0f, -0.48f, 0.48f);
+	State.m_EarLeanVel += (EarTarget - State.m_EarLean) * 46.0f * DeltaTime;
+	State.m_EarLeanVel *= 1.0f / (1.0f + 7.0f * DeltaTime);
+	State.m_EarLean += State.m_EarLeanVel * DeltaTime;
+	AcDrawEars(pGraphics, Position, Direction, g_Config.m_BcAvatarEars, 1.0f, State.m_Time, State.m_EarLean, Alpha);
 	AcDrawGlasses(pGraphics, Position, Direction, g_Config.m_BcAvatarGlasses, 1.0f, Alpha);
 	AcDrawHat(pGraphics, Position, Direction, g_Config.m_BcAvatarHat, 1.0f, Alpha);
 	pGraphics->SetColor(1.0f, 1.0f, 1.0f, 1.0f);

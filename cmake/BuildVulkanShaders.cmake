@@ -45,11 +45,16 @@ if(NOT SPIRV_OPTIMIZER_PROGRAM)
   endif()
 
   if(NOT SPIRV_OPTIMIZER_PROGRAM_FOUND)
-    message(FATAL_ERROR "spirv-opt binary was not found. Install the Vulkan SDK / packages. Alternatively, set VULKAN=OFF to build without Vulkan.")
+    message(STATUS "spirv-opt binary was not found; shipping unoptimized Vulkan shaders")
   endif()
 endif()
 
 # Settings
+if(SPIRV_OPTIMIZER_PROGRAM_FOUND)
+  set(SPIRV_OPTIMIZER_COMMAND COMMAND ${SPIRV_OPTIMIZER_PROGRAM} -O "${TMP_OUTPUT_PATH}" -o "${OUTPUT_PATH}")
+else()
+  set(SPIRV_OPTIMIZER_COMMAND COMMAND ${CMAKE_COMMAND} -E copy_if_different "${TMP_OUTPUT_PATH}" "${OUTPUT_PATH}")
+endif()
 set(TW_VULKAN_VERSION "vulkan100")
 
 set(VULKAN_SHADER_FILE_LIST "")
@@ -64,7 +69,7 @@ function(generate_shader_file FILE_ARGS1 FILE_ARGS2 FILE_NAME FILE_OUTPUT_NAME)
   add_custom_command(
     OUTPUT "${OUTPUT_PATH}"
     COMMAND ${GLSLANG_VALIDATOR_PROGRAM} --quiet --client ${TW_VULKAN_VERSION} ${FILE_ARGS1} ${FILE_ARGS2} "${INPUT_PATH}" -o "${TMP_OUTPUT_PATH}"
-    COMMAND ${SPIRV_OPTIMIZER_PROGRAM} -O "${TMP_OUTPUT_PATH}" -o "${OUTPUT_PATH}"
+    ${SPIRV_OPTIMIZER_COMMAND}
     COMMAND ${CMAKE_COMMAND} -E remove "${TMP_OUTPUT_PATH}"
     DEPENDS "${INPUT_PATH}"
     COMMENT "Compiling Vulkan shader ${FILE_OUTPUT_NAME}"

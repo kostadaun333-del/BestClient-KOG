@@ -557,7 +557,9 @@ void CHud::RenderTextInfo()
 	{
 		char aBuf[16];
 		// bestclient
-		const int FramesPerSecond = GameClient()->m_BestClient.HudFramesPerSecond(Client()->FrameTimeAverage());
+		int FramesPerSecond = GameClient()->m_BestClient.HudFramesPerSecond(Client()->FrameTimeAverage());
+		if(g_Config.m_BcFpsDisplayOverride)
+			FramesPerSecond = g_Config.m_BcFpsDisplayValue;
 		// bestclient
 		str_format(aBuf, sizeof(aBuf), "%d", FramesPerSecond);
 
